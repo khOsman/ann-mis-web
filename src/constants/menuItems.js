@@ -119,10 +119,22 @@ export const ADMIN_MENU_ITEMS = [
     },
     {
       label: "Enrollment",
-      path: ROUTES.enrollmentBulkUpdate,
+      path: ROUTES.enrollmentProgress,
       icon: List,
-      permission: "enrollmentUpdate",
+      permission: "enrollment",
       children: [
+        {
+          label: "Participant Progress",
+          path: ROUTES.enrollmentProgress,
+          icon: List,
+          permission: "enrollment",
+        },
+        {
+          label: "Batches",
+          path: ROUTES.enrollmentBatches,
+          icon: List,
+          permission: "batchManage",
+        },
         {
           label: "Bulk Status Update",
           path: ROUTES.enrollmentBulkUpdate,

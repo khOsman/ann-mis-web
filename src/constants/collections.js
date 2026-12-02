@@ -15,4 +15,6 @@ export const COLLECTIONS = {
   PARTICIPANT_EVALUATION_HISTORY: "participant_evaluation_history",
   PHONE_CALLS: "phone_calls",
   ENROLLMENT_BULK_UPDATES: "enrollment_bulk_updates",
+  BATCHES: "batches",
+  ASSESSMENT_RESULTS: "assessment_results",
 };

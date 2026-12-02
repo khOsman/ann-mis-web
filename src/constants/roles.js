@@ -31,6 +31,8 @@ export const DEFAULT_PERMISSIONS = {
   cohortApproval: false,
   phoneCall: false,
   enrollmentUpdate: false,
+  batchManage: false,
+  assessmentResults: false,
 };
 
 export const ROLE_PERMISSIONS = {
@@ -52,6 +54,8 @@ export const ROLE_PERMISSIONS = {
     cohortApproval: true,
     phoneCall: true,
     enrollmentUpdate: true,
+    batchManage: true,
+    assessmentResults: true,
   },
 
   admin: {
@@ -72,6 +76,8 @@ export const ROLE_PERMISSIONS = {
     cohortApproval: false,
     phoneCall: true,
     enrollmentUpdate: true,
+    batchManage: true,
+    assessmentResults: true,
   },
 
   viewer: {
@@ -92,6 +98,8 @@ export const ROLE_PERMISSIONS = {
     cohortApproval: false,
     phoneCall: false,
     enrollmentUpdate: false,
+    batchManage: false,
+    assessmentResults: false,
   },
 
   // Same read-only footprint as viewer, plus the ability to manually key in
@@ -115,6 +123,8 @@ export const ROLE_PERMISSIONS = {
     cohortApproval: false,
     phoneCall: true,
     enrollmentUpdate: true,
+    batchManage: true,
+    assessmentResults: true,
   },
 
   // Same read-only footprint as viewer, plus the authority to decide cohort
@@ -138,6 +148,8 @@ export const ROLE_PERMISSIONS = {
     cohortApproval: true,
     phoneCall: false,
     enrollmentUpdate: false,
+    batchManage: false,
+    assessmentResults: true,
   },
 
   pending: {

@@ -45,6 +45,11 @@ import AllFGDs from "./pages/selection/fgd/AllFGDs";
 import AllRosters from "./pages/selection/fgd/AllRosters";
 import RosterDetail from "./pages/selection/fgd/RosterDetail";
 import EnrollmentBulkUpdate from "./pages/enrollment/EnrollmentBulkUpdate";
+import BatchManagement from "./pages/enrollment/BatchManagement";
+import ParticipantProgress from "./pages/enrollment/ParticipantProgress";
+import ParticipantBatch from "./pages/participants/portal/ParticipantBatch";
+import ParticipantPreAssessment from "./pages/participants/portal/ParticipantPreAssessment";
+import ParticipantClassroom from "./pages/participants/portal/ParticipantClassroom";
 import AllPhoneCalls from "./pages/selection/phoneCalls/AllPhoneCalls";
 import CohortPhoneCalls from "./pages/selection/phoneCalls/CohortPhoneCalls";
 import FGDPhoneCalls from "./pages/selection/phoneCalls/FGDPhoneCalls";
@@ -205,6 +210,33 @@ export default function App() {
             }
           />
 
+          <Route
+            path={ROUTES.participantBatch}
+            element={
+              <ProtectedRoute participantOnly>
+                <ParticipantBatch />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.participantPreAssessment}
+            element={
+              <ProtectedRoute participantOnly>
+                <ParticipantPreAssessment />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.participantClassroom}
+            element={
+              <ProtectedRoute participantOnly>
+                <ParticipantClassroom />
+              </ProtectedRoute>
+            }
+          />
+
 
           <Route
             path={ROUTES.admin}
@@ -238,6 +270,24 @@ export default function App() {
             element={
               <ProtectedRoute permission="selection">
                 <RosterDetail />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.enrollmentBatches}
+            element={
+              <ProtectedRoute permission="batchManage">
+                <BatchManagement />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.enrollmentProgress}
+            element={
+              <ProtectedRoute permission="enrollment">
+                <ParticipantProgress />
               </ProtectedRoute>
             }
           />
