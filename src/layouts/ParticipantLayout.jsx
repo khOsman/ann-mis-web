@@ -1,21 +1,59 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { useState } from "react";
-import { LayoutDashboard, Trophy, Menu, X } from "lucide-react";
+import {
+  LayoutDashboard,
+  Trophy,
+  Menu,
+  X,
+  Users,
+  ClipboardCheck,
+  GraduationCap,
+  Lock,
+  CheckCircle2,
+} from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useParticipant } from "../hooks";
 import annLogo from "../assets/ann-logo.png";
 import { BRAND } from "../constants/brand";
 import { ROUTES } from "../constants/routes";
 import ImpersonationBanner from "../components/common/ImpersonationBanner";
 
-const MENU_ITEMS = [
-  { label: "Dashboard", path: ROUTES.participantHome, icon: LayoutDashboard },
-  { label: "Achievements", path: ROUTES.participantAchievements, icon: Trophy },
-];
+// The menu mirrors the journey: the two quests show a tick once done, and
+// Classroom shows a lock until both are complete.
+const buildMenuItems = (participant) => {
+  const enrolled = participant?.enrollment_status === "Enrolled";
+
+  return [
+    { label: "Dashboard", path: ROUTES.participantHome, icon: LayoutDashboard },
+    {
+      label: "Choose Batch",
+      path: ROUTES.participantBatch,
+      icon: Users,
+      status: participant?.batch_id ? "done" : enrolled ? "todo" : "locked",
+    },
+    {
+      label: "Pre-Assessment",
+      path: ROUTES.participantPreAssessment,
+      icon: ClipboardCheck,
+      status:
+        participant?.pre_assessment_status === "Completed" ? "done" : enrolled ? "todo" : "locked",
+    },
+    {
+      label: "Classroom",
+      path: ROUTES.participantClassroom,
+      icon: GraduationCap,
+      status: participant?.classroom_unlocked ? "done" : "locked",
+    },
+    { label: "Achievements", path: ROUTES.participantAchievements, icon: Trophy },
+  ];
+};
 
 export default function ParticipantLayout({ children, title, subtitle }) {
   const { appUser, logout } = useAuth();
+  const { data: me } = useParticipant(appUser?.id);
   const navigate = useNavigate();
   const location = useLocation();
+  const menuItems = buildMenuItems(me);
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -33,7 +71,7 @@ export default function ParticipantLayout({ children, title, subtitle }) {
   };
 
   const renderMenuItems = () =>
-    MENU_ITEMS.map((item) => {
+    menuItems.map((item) => {
       const Icon = item.icon;
       const active = isActive(item);
 
@@ -49,7 +87,13 @@ export default function ParticipantLayout({ children, title, subtitle }) {
           }`}
         >
           {Icon && <Icon size={18} />}
-          {sidebarOpen && <span>{item.label}</span>}
+          {sidebarOpen && (
+            <span className="flex flex-1 items-center justify-between gap-2">
+              {item.label}
+              {item.status === "done" && <CheckCircle2 size={15} className="text-green-300" />}
+              {item.status === "locked" && <Lock size={14} className="opacity-60" />}
+            </span>
+          )}
         </button>
       );
     });

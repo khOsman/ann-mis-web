@@ -11,6 +11,7 @@ import CertificateTemplate, {
   CERTIFICATE_HEIGHT,
 } from "../../../components/participants/CertificateTemplate";
 import { downloadCertificatePng } from "../../../services/certificateService";
+import { computeJourney } from "../../../services/journeyProgress";
 
 const PREVIEW_SCALE = 0.55;
 
@@ -54,6 +55,29 @@ export default function ParticipantAchievements() {
   return (
     <ParticipantLayout title="Achievements" subtitle="Your milestones with Amra Notun Network">
       <PageContainer className="py-6 lg:py-8 space-y-6">
+        {!loading && participant && (
+          <div className="bg-white border border-gray-200 rounded-2xl shadow-sm p-6">
+            <h3 className="text-lg font-bold text-[var(--ann-text-dark)]">Badges</h3>
+            <p className="text-sm text-gray-500 mt-1">
+              {computeJourney(participant).badges.length} of {computeJourney(participant).steps.length} earned so far.
+            </p>
+            <div className="mt-5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+              {computeJourney(participant).steps.map((step) => (
+                <div
+                  key={step.key}
+                  className={`rounded-2xl border p-4 text-center ${
+                    step.done ? "border-amber-200 bg-amber-50" : "border-gray-200 bg-gray-50 opacity-60"
+                  }`}
+                >
+                  <div className={`text-4xl ${step.done ? "" : "grayscale"}`}>{step.icon}</div>
+                  <p className="mt-2 text-sm font-bold text-[var(--ann-purple)]">{step.badge}</p>
+                  <p className="mt-1 text-xs text-gray-500">{step.done ? step.blurb : "Not earned yet"}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {loading ? (
           <div className="bg-white border border-gray-200 rounded-2xl p-6 text-center text-gray-500">
             Loading...

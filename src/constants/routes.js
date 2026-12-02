@@ -30,6 +30,9 @@ export const ROUTES = {
 
   participantHome: "/participant",
   participantAchievements: "/participant/achievements",
+  participantBatch: "/participant/batch",
+  participantPreAssessment: "/participant/pre-assessment",
+  participantClassroom: "/participant/classroom",
   champions: "/admin/champions",
   championProfile: "/admin/champions/:championId",
   selectionCommittee: "/admin/champions/selection-committee",
@@ -39,6 +42,8 @@ export const ROUTES = {
   selectionRosters: "/admin/participants/selection/rosters",
   selectionRosterDetail: "/admin/participants/selection/rosters/:cohortId",
   enrollmentBulkUpdate: "/admin/participants/enrollment/bulk-update",
+  enrollmentBatches: "/admin/participants/enrollment/batches",
+  enrollmentProgress: "/admin/participants/enrollment/progress",
   selectionPhoneCalls: "/admin/participants/selection/phone-calls",
   selectionPhoneCallsCohort: "/admin/participants/selection/phone-calls/:cohortId",
   selectionPhoneCallsFGD: "/admin/participants/selection/phone-calls/:cohortId/:fgdId",

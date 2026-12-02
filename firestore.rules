@@ -329,6 +329,121 @@ service cloud.firestore {
         && request.resource.data.created_at == request.time;
     }
 
+    // Batches: groups of enrolled participants who attend class together. A
+    // Youth Coordinator (or admin) creates one for a cohort and submits it; the
+    // Programme Head (or super admin) approves, asks for changes, or rejects it
+    // with a remark. A participant can read only APPROVED batches of their own
+    // cohort. enrolled_count (seats taken) is written only by the server's
+    // transactions, never from the browser, so these rules never let it change.
+    match /batches/{batchId} {
+      function batchStatusBefore() {
+        return resource.data.get("approval_status", "Not Submitted");
+      }
+
+      function batchStatusAfter() {
+        return request.resource.data.get("approval_status", "Not Submitted");
+      }
+
+      function batchApprovalFields() {
+        return ["approval_status", "approval_requested_by_name",
+          "approval_requested_by_email", "approval_requested_at",
+          "approval_decided_by_name", "approval_decided_by_email",
+          "approval_decided_at", "approval_remarks", "approval_history"];
+      }
+
+      function batchAuditFields() {
+        return ["updated_at", "updated_by_name", "updated_by_email"];
+      }
+
+      function batchChanged() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+
+      function isBatchStaff() {
+        return isAdmin() || isYouthCoordinator();
+      }
+
+      // Admins work any batch; a Youth Coordinator only the ones they created.
+      function isBatchOwner() {
+        return isAdmin()
+          || resource.data.get("created_by_email", "") == request.auth.token.email;
+      }
+
+      function validCapacity(value) {
+        return value is int && value >= 1 && value <= 500;
+      }
+
+      function batchSubmission() {
+        return batchStatusBefore() in ["Not Submitted", "Changes Requested"]
+          && batchStatusAfter() == "Pending Approval"
+          && batchChanged().hasOnly(batchApprovalFields().concat(batchAuditFields()));
+      }
+
+      function batchWithdrawal() {
+        return batchStatusBefore() == "Pending Approval"
+          && batchStatusAfter() == "Not Submitted"
+          && batchChanged().hasOnly(batchApprovalFields().concat(batchAuditFields()));
+      }
+
+      function batchDecision() {
+        return batchStatusBefore() == "Pending Approval"
+          && batchStatusAfter() in ["Approved", "Changes Requested", "Rejected"]
+          && batchChanged().hasOnly(batchApprovalFields().concat(batchAuditFields()))
+          && (batchStatusAfter() == "Approved"
+            || request.resource.data.get("approval_remarks", "").size() > 0);
+      }
+
+      // Details change only before approval, and never the seat count, the
+      // cohort it belongs to, or its approval state.
+      function batchDetailEdit() {
+        return batchStatusBefore() in ["Not Submitted", "Changes Requested"]
+          && !batchChanged().hasAny(batchApprovalFields().concat([
+            "enrolled_count", "cohort_id", "cohort_code", "cohort_name",
+            "created_by_email", "created_by_name", "created_at", "is_deleted"]))
+          && validCapacity(request.resource.data.get("capacity", 0));
+      }
+
+      // After approval only the capacity may be raised, never below the seats
+      // already taken.
+      function batchCapacityChange() {
+        return batchStatusBefore() == "Approved"
+          && batchChanged().hasOnly(["capacity"].concat(batchAuditFields()))
+          && validCapacity(request.resource.data.get("capacity", 0))
+          && request.resource.data.capacity >= resource.data.get("enrolled_count", 0);
+      }
+
+      allow read: if isActiveUser()
+        || (resource.data.get("approval_status", "") == "Approved"
+          && resource.data.get("is_deleted", false) != true
+          && isSignedIn()
+          && exists(/databases/$(database)/documents/participants/$(request.auth.uid))
+          && get(/databases/$(database)/documents/participants/$(request.auth.uid))
+            .data.get("cohort_id", "") == resource.data.get("cohort_id", "-"));
+
+      allow create: if isBatchStaff()
+        && request.resource.data.get("approval_status", "") == "Not Submitted"
+        && request.resource.data.get("enrolled_count", -1) == 0
+        && request.resource.data.get("created_by_email", "") == request.auth.token.email
+        && validCapacity(request.resource.data.get("capacity", 0));
+
+      allow update: if isBatchStaff() && isBatchOwner()
+        && (batchDetailEdit() || batchSubmission() || batchWithdrawal() || batchCapacityChange());
+
+      allow update: if (isProgrammeHead() || isSuperAdmin()) && batchDecision();
+
+      allow delete: if isBatchStaff() && isBatchOwner()
+        && resource.data.get("enrolled_count", 0) == 0
+        && batchStatusBefore() in ["Not Submitted", "Changes Requested", "Rejected"];
+    }
+
+    // The pre-assessment: a participant's answers and score. Written only by the
+    // server (which holds the answer key); readable only by Youth Coordinator
+    // and above (Programme Head, admin, super admin) - not by participants,
+    // facilitators or viewers.
+    match /assessment_results/{resultId} {
+      allow read: if isAdmin() || isYouthCoordinator() || isProgrammeHead();
+    }
+
     match /fgds/{fgdId} {
       allow read: if isSelectionUser();
       allow create, update: if isAdmin();

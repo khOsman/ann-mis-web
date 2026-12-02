@@ -6,6 +6,7 @@ import { ROUTES } from "../../constants/routes";
 import { useCohorts } from "../../hooks";
 import CohortApprovalBadge from "../../components/cohorts/CohortApprovalBadge";
 import CohortApprovalActions from "../../components/cohorts/CohortApprovalActions";
+import BatchApprovalsPanel from "../../components/enrollment/BatchApprovalsPanel";
 import {
   COHORT_APPROVAL_STATUS,
   getCohortApprovalStatus,
@@ -45,6 +46,7 @@ export default function CohortApprovals() {
   const navigate = useNavigate();
   const { data: cohorts, loading } = useCohorts();
   const [tab, setTab] = useState("pending");
+  const [kind, setKind] = useState("cohorts"); // "cohorts" | "batches"
 
   const { pending, decided } = useMemo(() => {
     const pendingList = cohorts
@@ -65,10 +67,30 @@ export default function CohortApprovals() {
 
   return (
     <AdminLayout
-      title="Cohort Approvals"
-      subtitle="Review cohorts submitted for approval"
+      title="Approvals"
+      subtitle="Review cohorts and batches submitted for approval"
     >
       <PageContainer className="py-6 lg:py-8 space-y-6">
+        <div className="flex gap-2 border-b border-gray-200 pb-4">
+          {[
+            ["cohorts", "Cohorts"],
+            ["batches", "Batches"],
+          ].map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setKind(key)}
+              className={`px-5 py-2 rounded-xl text-sm font-bold border ${
+                kind === key
+                  ? "bg-[var(--ann-purple)] text-white border-[var(--ann-purple)]"
+                  : "bg-white text-gray-700 border-gray-300 hover:border-[var(--ann-purple)]"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
         <div className="flex gap-2">
           {TABS.map(({ key, label }) => {
             const count = key === "pending" ? pending.length : decided.length;
@@ -90,7 +112,9 @@ export default function CohortApprovals() {
           })}
         </div>
 
-        {loading ? (
+        {kind === "batches" ? (
+          <BatchApprovalsPanel tab={tab} />
+        ) : loading ? (
           <p className="text-gray-500">Loading...</p>
         ) : list.length === 0 ? (
           <div className="bg-white border border-gray-200 rounded-2xl p-10 text-center text-gray-500">

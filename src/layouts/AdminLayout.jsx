@@ -2,6 +2,8 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useMemo, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useCohorts } from "../hooks";
+import { useLiveCollection } from "../realtime/useLive";
+import { allBatchesQuery, batchApprovalStatus } from "../services/batchService";
 import {
   COHORT_APPROVAL_STATUS,
   getCohortApprovalStatus,
@@ -18,11 +20,23 @@ import ImpersonationBanner from "../components/common/ImpersonationBanner";
 // hook is shared with the cohorts pages, so it does not add a second read).
 function PendingApprovalsBadge() {
   const { data: cohorts } = useCohorts();
+  const { data: batches } = useLiveCollection(
+    "batches:all",
+    allBatchesQuery,
+    (doc) => ({ ...doc.data(), id: doc.id }),
+    []
+  );
 
-  const count = cohorts.filter(
-    (cohort) =>
-      getCohortApprovalStatus(cohort) === COHORT_APPROVAL_STATUS.PENDING
-  ).length;
+  const count =
+    cohorts.filter(
+      (cohort) =>
+        getCohortApprovalStatus(cohort) === COHORT_APPROVAL_STATUS.PENDING
+    ).length +
+    batches.filter(
+      (batch) =>
+        batch.is_deleted !== true &&
+        batchApprovalStatus(batch) === COHORT_APPROVAL_STATUS.PENDING
+    ).length;
 
   if (count === 0) return null;
 
