@@ -119,10 +119,17 @@ export const ADMIN_MENU_ITEMS = [
     },
     {
       label: "Enrollment",
-      path: "/admin/participants/enrollment",
+      path: ROUTES.enrollmentBulkUpdate,
       icon: List,
-      permission: "enrollment",
-      disabled: true,
+      permission: "enrollmentUpdate",
+      children: [
+        {
+          label: "Bulk Status Update",
+          path: ROUTES.enrollmentBulkUpdate,
+          icon: List,
+          permission: "enrollmentUpdate",
+        },
+      ],
     },
     {
       label: "Graduation",

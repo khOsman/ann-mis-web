@@ -14,4 +14,5 @@ export const COLLECTIONS = {
   REGISTRATION_EMAILS: "registration_emails",
   PARTICIPANT_EVALUATION_HISTORY: "participant_evaluation_history",
   PHONE_CALLS: "phone_calls",
+  ENROLLMENT_BULK_UPDATES: "enrollment_bulk_updates",
 };
