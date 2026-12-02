@@ -299,7 +299,34 @@ service cloud.firestore {
             "updated_at"
           ]);
 
+      // Bulk enrollment status update (Participants > Enrollment): an admin or
+      // a Youth Coordinator may change only a SELECTED participant's
+      // enrollment status, to one of the three real statuses, plus the audit
+      // fields that go with it. Nothing else on the participant can change
+      // through this clause.
+      allow update: if (isAdmin() || isYouthCoordinator())
+        && resource.data.get("selection_status", "") == "Selected"
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(["enrollment_status", "enrollment_status_updated_at",
+            "enrollment_status_updated_by", "updated_at"])
+        && request.resource.data.enrollment_status in ["Pending", "Enrolled", "Cancelled"];
+
       allow delete: if isSuperAdmin();
+    }
+
+    // One entry per bulk enrollment upload: who, when, which file, and every
+    // change applied and row refused. Written by the upload itself; never
+    // edited afterwards.
+    match /enrollment_bulk_updates/{updateId} {
+      allow read: if isActiveUser();
+      allow create: if (isAdmin() || isYouthCoordinator())
+        && request.resource.data.keys().hasOnly([
+          "cohort_id", "cohort_code", "file_name", "total_rows",
+          "applied_count", "unchanged_count", "problem_count", "skipped_count",
+          "changes", "problems", "skipped", "created_by_name",
+          "created_by_email", "created_at"])
+        && request.resource.data.created_by_email == request.auth.token.email
+        && request.resource.data.created_at == request.time;
     }
 
     match /fgds/{fgdId} {

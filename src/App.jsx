@@ -44,6 +44,7 @@ import ChampionProjectDetail from "./pages/champions/portal/ChampionProjectDetai
 import AllFGDs from "./pages/selection/fgd/AllFGDs";
 import AllRosters from "./pages/selection/fgd/AllRosters";
 import RosterDetail from "./pages/selection/fgd/RosterDetail";
+import EnrollmentBulkUpdate from "./pages/enrollment/EnrollmentBulkUpdate";
 import AllPhoneCalls from "./pages/selection/phoneCalls/AllPhoneCalls";
 import CohortPhoneCalls from "./pages/selection/phoneCalls/CohortPhoneCalls";
 import FGDPhoneCalls from "./pages/selection/phoneCalls/FGDPhoneCalls";
@@ -237,6 +238,15 @@ export default function App() {
             element={
               <ProtectedRoute permission="selection">
                 <RosterDetail />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.enrollmentBulkUpdate}
+            element={
+              <ProtectedRoute permission="enrollmentUpdate">
+                <EnrollmentBulkUpdate />
               </ProtectedRoute>
             }
           />

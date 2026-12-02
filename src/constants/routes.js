@@ -38,6 +38,7 @@ export const ROUTES = {
   selectionFGDDetails: "/admin/participants/selection/fgds/details/:fgdId",
   selectionRosters: "/admin/participants/selection/rosters",
   selectionRosterDetail: "/admin/participants/selection/rosters/:cohortId",
+  enrollmentBulkUpdate: "/admin/participants/enrollment/bulk-update",
   selectionPhoneCalls: "/admin/participants/selection/phone-calls",
   selectionPhoneCallsCohort: "/admin/participants/selection/phone-calls/:cohortId",
   selectionPhoneCallsFGD: "/admin/participants/selection/phone-calls/:cohortId/:fgdId",
