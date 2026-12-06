@@ -1,4 +1,4 @@
-import { BATCH_CAPACITY_MAX, BATCH_NAME_MAX } from "../../services/batchService";
+import { BATCH_CAPACITY_MAX, BATCH_NAME_OPTIONS } from "../../services/batchService";
 
 const field =
   "w-full border border-gray-300 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[var(--ann-pink)]";
@@ -32,7 +32,18 @@ export default function BatchFormFields({ form, onChange }) {
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div className="sm:col-span-2">
         <label className="block text-sm font-semibold text-gray-700 mb-1">Batch name</label>
-        <input name="name" value={form.name} onChange={handle} maxLength={BATCH_NAME_MAX} placeholder="Batch A" className={field} />
+        <select name="name" value={form.name} onChange={handle} className={field}>
+          <option value="">Select Morning or Evening</option>
+          {BATCH_NAME_OPTIONS.map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
+          {/* A batch saved earlier with another name keeps showing it. */}
+          {form.name && !BATCH_NAME_OPTIONS.includes(form.name) && (
+            <option value={form.name}>{form.name}</option>
+          )}
+        </select>
       </div>
       <div>
         <label className="block text-sm font-semibold text-gray-700 mb-1">Start date</label>
