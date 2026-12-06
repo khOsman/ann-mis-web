@@ -17,4 +17,5 @@ export const COLLECTIONS = {
   ENROLLMENT_BULK_UPDATES: "enrollment_bulk_updates",
   BATCHES: "batches",
   ASSESSMENT_RESULTS: "assessment_results",
+  CLASS_SESSIONS: "class_sessions",
 };

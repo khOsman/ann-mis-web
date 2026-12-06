@@ -144,6 +144,12 @@ export const ADMIN_MENU_ITEMS = [
       ],
     },
     {
+      label: "Classroom",
+      path: ROUTES.adminClassroom,
+      icon: List,
+      permission: "classroomManage",
+    },
+    {
       label: "Graduation",
       path: "/admin/participants/graduation",
       icon: List,
