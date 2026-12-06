@@ -5,6 +5,7 @@ import PageContainer from "../../layouts/PageContainer";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import CohortApprovalBadge from "../../components/cohorts/CohortApprovalBadge";
 import BatchApprovalActions from "../../components/enrollment/BatchApprovalActions";
+import BatchFormFields from "../../components/enrollment/BatchFormFields";
 import { useAlert } from "../../context/AlertContext";
 import { useAuth } from "../../context/AuthContext";
 import { useCohorts } from "../../hooks";
@@ -13,6 +14,8 @@ import { COHORT_STATUS } from "../../constants/status";
 import { COHORT_APPROVAL_STATUS as STATUS } from "../../constants/cohortApproval";
 import {
   BATCH_CAPACITY_MAX,
+  BLANK_BATCH_FORM,
+  batchToForm,
   batchApprovalStatus,
   batchesByCohortQuery,
   createBatch,
@@ -24,16 +27,6 @@ import {
 } from "../../services/batchService";
 
 const mapDoc = (doc) => ({ ...doc.data(), id: doc.id });
-
-const BLANK_FORM = {
-  name: "",
-  start_date: "",
-  session_days: "",
-  start_time: "",
-  end_time: "",
-  venue: "",
-  capacity: "",
-};
 
 const scheduleText = (batch) =>
   [
@@ -53,7 +46,7 @@ export default function BatchManagement() {
 
   const [cohortId, setCohortId] = useState("");
   const [editing, setEditing] = useState(null); // null | "new" | batch
-  const [form, setForm] = useState(BLANK_FORM);
+  const [form, setForm] = useState(BLANK_BATCH_FORM);
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [capacityTarget, setCapacityTarget] = useState(null);
@@ -83,27 +76,13 @@ export default function BatchManagement() {
   const isOwner = (batch) => isAdmin || batch.created_by_email === myEmail;
 
   const openNew = () => {
-    setForm(BLANK_FORM);
+    setForm(BLANK_BATCH_FORM);
     setEditing("new");
   };
 
   const openEdit = (batch) => {
-    setForm({
-      name: batch.name || "",
-      start_date: batch.start_date || "",
-      session_days: batch.session_days || "",
-      start_time: batch.start_time || "",
-      end_time: batch.end_time || "",
-      venue: batch.venue || "",
-      capacity: String(batch.capacity || ""),
-    });
+    setForm(batchToForm(batch));
     setEditing(batch);
-  };
-
-  const handleChange = (event) => {
-    const { name, value } = event.target;
-
-    setForm((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleSave = async () => {
@@ -309,35 +288,11 @@ export default function BatchManagement() {
             </h3>
             <p className="text-sm text-gray-500 mt-1">{cohort?.cohort_code} - {cohort?.cohort_name}</p>
 
-            <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="sm:col-span-2">
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Batch name</label>
-                <input name="name" value={form.name} onChange={handleChange} maxLength={60} placeholder="Batch A" className={field} />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Start date</label>
-                <input type="date" name="start_date" value={form.start_date} onChange={handleChange} className={field} />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Capacity (seats)</label>
-                <input type="number" min="1" max={BATCH_CAPACITY_MAX} name="capacity" value={form.capacity} onChange={handleChange} className={field} />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Class days</label>
-                <input name="session_days" value={form.session_days} onChange={handleChange} placeholder="Saturday and Monday" className={field} />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Start time</label>
-                <input type="time" name="start_time" value={form.start_time} onChange={handleChange} className={field} />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">End time</label>
-                <input type="time" name="end_time" value={form.end_time} onChange={handleChange} className={field} />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Venue or online link</label>
-                <input name="venue" value={form.venue} onChange={handleChange} placeholder="Room 4, BRAC Centre, or a Meet link" className={field} />
-              </div>
+            <div className="mt-5">
+              <BatchFormFields
+                form={form}
+                onChange={(name, value) => setForm((prev) => ({ ...prev, [name]: value }))}
+              />
             </div>
 
             <div className="mt-6 flex justify-end gap-3">

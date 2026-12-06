@@ -10,6 +10,7 @@ import ConfirmDialog from "../../components/common/ConfirmDialog";
 import { useCohort, useParticipants, useForms } from "../../hooks";
 import ParticipantImportBox from "../../components/cohorts/ParticipantImportBox";
 import CohortApprovalPanel from "../../components/cohorts/CohortApprovalPanel";
+import CohortBatchesPanel from "../../components/cohorts/CohortBatchesPanel";
 import CohortJourney from "../../components/cohorts/CohortJourney";
 import {
   previewCohortDataDeletion,
@@ -348,6 +349,8 @@ export default function CohortDetails() {
         </div>
 
         <CohortApprovalPanel cohort={cohort} />
+
+        <CohortBatchesPanel cohort={cohort} />
 
         {hasPermission("manualEntry") &&
           cohort.status === COHORT_STATUS.ACTIVE &&

@@ -35,6 +35,7 @@ function PendingApprovalsBadge() {
     batches.filter(
       (batch) =>
         batch.is_deleted !== true &&
+        batch.in_cohort_package !== true &&
         batchApprovalStatus(batch) === COHORT_APPROVAL_STATUS.PENDING
     ).length;
 
