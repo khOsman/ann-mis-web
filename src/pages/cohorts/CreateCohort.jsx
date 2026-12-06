@@ -9,8 +9,13 @@ import {
   DIVISIONS,
   DISTRICTS_BY_DIVISION,
 } from "../../constants/locations";
-import { createCohortRecord } from "../../services/cohortService";
-import { submitCohortForApproval } from "../../services/cohortApprovalService";
+import BatchRowsEditor from "../../components/enrollment/BatchRowsEditor";
+import { BLANK_BATCH_FORM, isBatchFormFilled } from "../../services/batchService";
+import {
+  NO_BATCH_MESSAGE,
+  createCohortWithBatches,
+  submitCohortPackage,
+} from "../../services/cohortPackageService";
 import { validateCreateCohort } from "../../validators";
 import { buildCreateCohortPayload } from "../../builders";
 
@@ -31,6 +36,7 @@ export default function CreateCohort() {
   };
 
   const [form, setForm] = useState(initialFormState);
+  const [batchRows, setBatchRows] = useState([{ ...BLANK_BATCH_FORM }]);
   const [saving, setSaving] = useState(false);
 
   const handleChange = (e) => {
@@ -53,6 +59,7 @@ export default function CreateCohort() {
 
   const resetForm = () => {
     setForm(initialFormState);
+    setBatchRows([{ ...BLANK_BATCH_FORM }]);
   };
 
   const validateForm = () => {
@@ -68,34 +75,44 @@ export default function CreateCohort() {
 
  
 
-  // submitNow = true: create the cohort and send it straight to the
-  // Programme Head. Otherwise it is saved as a draft the requester can still
-  // edit, then submit later from the cohort's page.
+  // submitNow = true: create the cohort with its batches and send them
+  // straight to the Programme Head as one request. Otherwise they are saved
+  // as a draft the requester can still edit, then submit later from the
+  // cohort's page. A blank batch row is ignored.
   const saveCohort = async (submitNow) => {
     if (!validateForm()) return;
+
+    const filledBatches = batchRows.filter(isBatchFormFilled);
+
+    if (submitNow && filledBatches.length === 0) {
+      showAlert("warning", NO_BATCH_MESSAGE);
+      return;
+    }
 
     setSaving(true);
 
     try {
       const user = auth.currentUser;
 
-      const cohortId = await createCohortRecord(
-        buildCreateCohortPayload(form, user)
-      );
+      const cohortId = await createCohortWithBatches({
+        payload: buildCreateCohortPayload(form, user),
+        batchForms: filledBatches,
+        user,
+      });
 
       if (submitNow) {
         try {
-          await submitCohortForApproval({ cohortId, user });
-          showAlert("success", "Cohort created and submitted for approval.");
+          await submitCohortPackage({ cohortId, user });
+          showAlert("success", "Cohort and batches submitted for approval.");
         } catch (submitError) {
           console.error("Cohort created but submission failed:", submitError);
           showAlert(
             "warning",
-            "Cohort saved as a draft, but it could not be submitted. Open the cohort and use Submit for Approval."
+            "Cohort and batches saved as a draft, but could not be submitted. Open the cohort and use Submit for Approval."
           );
         }
       } else {
-        showAlert("success", "Cohort saved as a draft. Submit it for approval when ready.");
+        showAlert("success", "Cohort saved as a draft. Add any missing batches and submit it for approval when ready.");
       }
 
       resetForm();
@@ -243,10 +260,24 @@ export default function CreateCohort() {
               />
             </div>
 
+            <div className="md:col-span-2 mt-2">
+              <h3 className="text-lg font-bold text-[var(--ann-text-dark)]">
+                Batches
+              </h3>
+              <p className="text-sm text-gray-500 mt-1 mb-4">
+                The groups enrolled participants will attend class in. They go
+                to the Programme Head together with the cohort, and
+                participants can choose them once approved. Add at least one
+                to submit.
+              </p>
+
+              <BatchRowsEditor rows={batchRows} onChange={setBatchRows} />
+            </div>
+
             <div className="md:col-span-2 rounded-xl bg-amber-50 border border-amber-200 p-4 text-sm text-amber-800">
-              A new cohort starts as a draft. It becomes Active, and its
-              registration form can be published, only after the Programme
-              Head approves it.
+              A new cohort starts as a draft. It becomes Active, its
+              registration form can be published, and its batches open to
+              participants, only after the Programme Head approves it.
             </div>
 
             <div className="md:col-span-2 flex flex-wrap justify-end gap-3">

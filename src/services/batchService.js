@@ -5,6 +5,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
   query,
   serverTimestamp,
   updateDoc,
@@ -27,6 +28,30 @@ import {
 
 export const BATCH_NAME_MAX = 60;
 export const BATCH_CAPACITY_MAX = 500;
+
+export const BLANK_BATCH_FORM = {
+  name: "",
+  start_date: "",
+  session_days: "",
+  start_time: "",
+  end_time: "",
+  venue: "",
+  capacity: "",
+};
+
+export const batchToForm = (batch) => ({
+  name: batch.name || "",
+  start_date: batch.start_date || "",
+  session_days: batch.session_days || "",
+  start_time: batch.start_time || "",
+  end_time: batch.end_time || "",
+  venue: batch.venue || "",
+  capacity: String(batch.capacity || ""),
+});
+
+// A row the user has typed something into (a blank row is just ignored).
+export const isBatchFormFilled = (form) =>
+  Object.values(form).some((value) => String(value || "").trim() !== "");
 
 export const batchesByCohortQuery = (cohortId) =>
   query(collection(db, COLLECTIONS.BATCHES), where("cohort_id", "==", cohortId));
@@ -98,11 +123,16 @@ const detailsFrom = (form) => ({
   capacity: Number(form.capacity),
 });
 
-export const createBatch = async ({ cohort, form, user }) => {
+// The document for a brand-new batch (also used to create a cohort and its
+// batches in one commit, see cohortPackageService.js).
+export const buildBatchDoc = ({ cohort, form, user, inCohortPackage = false }) => {
   const actor = actorOf(user);
 
-  const ref = await addDoc(collection(db, COLLECTIONS.BATCHES), {
+  return {
     ...detailsFrom(form),
+    // A batch created together with its cohort is approved with the cohort,
+    // so it stays out of the standalone batch approvals inbox.
+    in_cohort_package: inCohortPackage,
     cohort_id: cohort.id,
     cohort_code: cohort.cohort_code || "",
     cohort_name: cohort.cohort_name || "",
@@ -114,7 +144,14 @@ export const createBatch = async ({ cohort, form, user }) => {
     created_by_email: actor.email,
     created_at: serverTimestamp(),
     updated_at: serverTimestamp(),
-  });
+  };
+};
+
+export const createBatch = async ({ cohort, form, user, inCohortPackage = false }) => {
+  const ref = await addDoc(
+    collection(db, COLLECTIONS.BATCHES),
+    buildBatchDoc({ cohort, form, user, inCohortPackage })
+  );
 
   return ref.id;
 };
@@ -167,17 +204,13 @@ const readBatch = async (batchId) => {
   return snap.data();
 };
 
-export const submitBatchForApproval = async ({ batchId, user }) => {
-  const current = await readBatch(batchId);
-  const status = batchApprovalStatus(current);
-
-  if (status !== STATUS.NOT_SUBMITTED && status !== STATUS.CHANGES_REQUESTED) {
-    throw new Error(`A batch that is "${status}" cannot be submitted for approval.`);
-  }
-
+// The fields each approval step writes, kept apart from the writes
+// themselves so a cohort and its batches can move together in one commit
+// (cohortPackageService.js).
+export const batchSubmitFields = (status, user) => {
   const actor = actorOf(user);
 
-  await updateDoc(doc(db, COLLECTIONS.BATCHES, batchId), {
+  return {
     approval_status: STATUS.PENDING,
     approval_requested_by_name: actor.name,
     approval_requested_by_email: actor.email,
@@ -188,25 +221,19 @@ export const submitBatchForApproval = async ({ batchId, user }) => {
     updated_at: serverTimestamp(),
     updated_by_name: actor.name,
     updated_by_email: actor.email,
-  });
+  };
 };
 
-export const withdrawBatchRequest = async ({ batchId, user }) => {
-  const current = await readBatch(batchId);
-
-  if (batchApprovalStatus(current) !== STATUS.PENDING) {
-    throw new Error("Only a request that is still pending can be withdrawn.");
-  }
-
+export const batchWithdrawFields = (user) => {
   const actor = actorOf(user);
 
-  await updateDoc(doc(db, COLLECTIONS.BATCHES, batchId), {
+  return {
     approval_status: STATUS.NOT_SUBMITTED,
     approval_history: arrayUnion(historyEntry(ACTION.WITHDRAWN, actor)),
     updated_at: serverTimestamp(),
     updated_by_name: actor.name,
     updated_by_email: actor.email,
-  });
+  };
 };
 
 export const BATCH_DECISION = {
@@ -215,17 +242,11 @@ export const BATCH_DECISION = {
   REJECT: "reject",
 };
 
-export const decideBatchApproval = async ({ batchId, decision, remarks = "", user }) => {
+export const batchDecisionFields = ({ decision, remarks = "", user }) => {
   const trimmed = remarks.trim();
 
   if (decision !== BATCH_DECISION.APPROVE && !trimmed) {
     throw new Error("Please add a remark explaining your decision.");
-  }
-
-  const current = await readBatch(batchId);
-
-  if (batchApprovalStatus(current) !== STATUS.PENDING) {
-    throw new Error("This request is no longer pending. Refresh to see its latest state.");
   }
 
   const outcome = {
@@ -238,7 +259,7 @@ export const decideBatchApproval = async ({ batchId, decision, remarks = "", use
 
   const actor = actorOf(user);
 
-  await updateDoc(doc(db, COLLECTIONS.BATCHES, batchId), {
+  return {
     approval_status: outcome.status,
     approval_decided_by_name: actor.name,
     approval_decided_by_email: actor.email,
@@ -248,5 +269,46 @@ export const decideBatchApproval = async ({ batchId, decision, remarks = "", use
     updated_at: serverTimestamp(),
     updated_by_name: actor.name,
     updated_by_email: actor.email,
-  });
+  };
+};
+
+export const submitBatchForApproval = async ({ batchId, user }) => {
+  const current = await readBatch(batchId);
+  const status = batchApprovalStatus(current);
+
+  if (status !== STATUS.NOT_SUBMITTED && status !== STATUS.CHANGES_REQUESTED) {
+    throw new Error(`A batch that is "${status}" cannot be submitted for approval.`);
+  }
+
+  await updateDoc(doc(db, COLLECTIONS.BATCHES, batchId), batchSubmitFields(status, user));
+};
+
+export const withdrawBatchRequest = async ({ batchId, user }) => {
+  const current = await readBatch(batchId);
+
+  if (batchApprovalStatus(current) !== STATUS.PENDING) {
+    throw new Error("Only a request that is still pending can be withdrawn.");
+  }
+
+  await updateDoc(doc(db, COLLECTIONS.BATCHES, batchId), batchWithdrawFields(user));
+};
+
+export const decideBatchApproval = async ({ batchId, decision, remarks = "", user }) => {
+  const updates = batchDecisionFields({ decision, remarks, user });
+  const current = await readBatch(batchId);
+
+  if (batchApprovalStatus(current) !== STATUS.PENDING) {
+    throw new Error("This request is no longer pending. Refresh to see its latest state.");
+  }
+
+  await updateDoc(doc(db, COLLECTIONS.BATCHES, batchId), updates);
+};
+
+// One-time read of a cohort's batches (not the deleted ones).
+export const getBatchesOfCohort = async (cohortId) => {
+  const snap = await getDocs(batchesByCohortQuery(cohortId));
+
+  return snap.docs
+    .map((item) => ({ ...item.data(), id: item.id }))
+    .filter((batch) => batch.is_deleted !== true);
 };

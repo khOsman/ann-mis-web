@@ -39,23 +39,14 @@ const readCohort = async (cohortId) => {
   return snapshot.data();
 };
 
-// Requester (Youth Coordinator / admin): send a Not Submitted or
-// Changes Requested cohort to the Programme Head.
-export const submitCohortForApproval = async ({ cohortId, user }) => {
-  const current = await readCohort(cohortId);
-  const status = getCohortApprovalStatus(current);
-
-  if (
-    status !== COHORT_APPROVAL_STATUS.NOT_SUBMITTED &&
-    status !== COHORT_APPROVAL_STATUS.CHANGES_REQUESTED
-  ) {
-    throw new Error(`A cohort that is "${status}" cannot be submitted for approval.`);
-  }
-
+// The fields written when a cohort goes (back) to the Programme Head. Kept
+// separate so a cohort and its batches can be submitted in one write
+// (cohortPackageService.js).
+export const cohortSubmitFields = (status, user) => {
   const actor = actorFields(user);
   const isResubmission = status === COHORT_APPROVAL_STATUS.CHANGES_REQUESTED;
 
-  await updateDoc(cohortRef(cohortId), {
+  return {
     approval_status: COHORT_APPROVAL_STATUS.PENDING,
     approval_requested_by_name: actor.name,
     approval_requested_by_email: actor.email,
@@ -71,21 +62,35 @@ export const submitCohortForApproval = async ({ cohortId, user }) => {
     updated_at: serverTimestamp(),
     updated_by_name: actor.name,
     updated_by_email: actor.email,
-  });
+  };
 };
 
-// Requester takes a pending request back, to correct something before the
-// Programme Head has decided.
-export const withdrawCohortApprovalRequest = async ({ cohortId, user }) => {
-  const current = await readCohort(cohortId);
+export const assertCohortSubmittable = (current) => {
+  const status = getCohortApprovalStatus(current);
 
-  if (getCohortApprovalStatus(current) !== COHORT_APPROVAL_STATUS.PENDING) {
-    throw new Error("Only a request that is still pending can be withdrawn.");
+  if (
+    status !== COHORT_APPROVAL_STATUS.NOT_SUBMITTED &&
+    status !== COHORT_APPROVAL_STATUS.CHANGES_REQUESTED
+  ) {
+    throw new Error(`A cohort that is "${status}" cannot be submitted for approval.`);
   }
 
+  return status;
+};
+
+// Requester (Youth Coordinator / admin): send a Not Submitted or
+// Changes Requested cohort to the Programme Head.
+export const submitCohortForApproval = async ({ cohortId, user }) => {
+  const current = await readCohort(cohortId);
+  const status = assertCohortSubmittable(current);
+
+  await updateDoc(cohortRef(cohortId), cohortSubmitFields(status, user));
+};
+
+export const cohortWithdrawFields = (user) => {
   const actor = actorFields(user);
 
-  await updateDoc(cohortRef(cohortId), {
+  return {
     approval_status: COHORT_APPROVAL_STATUS.NOT_SUBMITTED,
     approval_history: arrayUnion(
       historyEntry(COHORT_APPROVAL_ACTION.WITHDRAWN, actor)
@@ -93,7 +98,23 @@ export const withdrawCohortApprovalRequest = async ({ cohortId, user }) => {
     updated_at: serverTimestamp(),
     updated_by_name: actor.name,
     updated_by_email: actor.email,
-  });
+  };
+};
+
+export const assertCohortPending = (current, message) => {
+  if (getCohortApprovalStatus(current) !== COHORT_APPROVAL_STATUS.PENDING) {
+    throw new Error(message);
+  }
+};
+
+// Requester takes a pending request back, to correct something before the
+// Programme Head has decided.
+export const withdrawCohortApprovalRequest = async ({ cohortId, user }) => {
+  const current = await readCohort(cohortId);
+
+  assertCohortPending(current, "Only a request that is still pending can be withdrawn.");
+
+  await updateDoc(cohortRef(cohortId), cohortWithdrawFields(user));
 };
 
 export const COHORT_DECISION = {
@@ -102,21 +123,15 @@ export const COHORT_DECISION = {
   REJECT: "reject",
 };
 
-// Programme Head: decide a pending request. Approving makes the cohort
-// Active (which, together with the approval itself, lets its registration
-// form be published). Changes and rejection require a remark the requester
-// will see.
-export const decideCohortApproval = async ({ cohortId, decision, remarks = "", user }) => {
+// The fields written when the Programme Head decides a pending cohort.
+// Approving makes the cohort Active (which, together with the approval
+// itself, lets its registration form be published). Changes and rejection
+// require a remark the requester will see.
+export const cohortDecisionFields = ({ decision, remarks = "", user }) => {
   const trimmedRemarks = remarks.trim();
 
   if (decision !== COHORT_DECISION.APPROVE && !trimmedRemarks) {
     throw new Error("Please add a remark explaining your decision.");
-  }
-
-  const current = await readCohort(cohortId);
-
-  if (getCohortApprovalStatus(current) !== COHORT_APPROVAL_STATUS.PENDING) {
-    throw new Error("This request is no longer pending. Refresh to see its latest state.");
   }
 
   const actor = actorFields(user);
@@ -155,6 +170,15 @@ export const decideCohortApproval = async ({ cohortId, decision, remarks = "", u
   if (decision === COHORT_DECISION.APPROVE) {
     updates.status = COHORT_STATUS.ACTIVE;
   }
+
+  return updates;
+};
+
+export const decideCohortApproval = async ({ cohortId, decision, remarks = "", user }) => {
+  const updates = cohortDecisionFields({ decision, remarks, user });
+  const current = await readCohort(cohortId);
+
+  assertCohortPending(current, "This request is no longer pending. Refresh to see its latest state.");
 
   await updateDoc(cohortRef(cohortId), updates);
 };

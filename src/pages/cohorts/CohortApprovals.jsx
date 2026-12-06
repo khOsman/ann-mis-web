@@ -7,6 +7,9 @@ import { useCohorts } from "../../hooks";
 import CohortApprovalBadge from "../../components/cohorts/CohortApprovalBadge";
 import CohortApprovalActions from "../../components/cohorts/CohortApprovalActions";
 import BatchApprovalsPanel from "../../components/enrollment/BatchApprovalsPanel";
+import BatchSummaryList from "../../components/enrollment/BatchSummaryList";
+import { useLiveCollection } from "../../realtime/useLive";
+import { allBatchesQuery } from "../../services/batchService";
 import {
   COHORT_APPROVAL_STATUS,
   getCohortApprovalStatus,
@@ -45,6 +48,12 @@ const DECIDED_STATUSES = [
 export default function CohortApprovals() {
   const navigate = useNavigate();
   const { data: cohorts, loading } = useCohorts();
+  const { data: allBatches } = useLiveCollection(
+    "batches:all",
+    allBatchesQuery,
+    (doc) => ({ ...doc.data(), id: doc.id }),
+    []
+  );
   const [tab, setTab] = useState("pending");
   const [kind, setKind] = useState("cohorts"); // "cohorts" | "batches"
 
@@ -64,6 +73,21 @@ export default function CohortApprovals() {
   }, [cohorts]);
 
   const list = tab === "pending" ? pending : decided;
+
+  // Each cohort's batches travel with it, so the Programme Head sees the
+  // whole package on one card.
+  const batchesByCohort = useMemo(() => {
+    const map = new Map();
+
+    allBatches
+      .filter((batch) => batch.is_deleted !== true && batch.in_cohort_package === true)
+      .forEach((batch) => {
+        if (!map.has(batch.cohort_id)) map.set(batch.cohort_id, []);
+        map.get(batch.cohort_id).push(batch);
+      });
+
+    return map;
+  }, [allBatches]);
 
   return (
     <AdminLayout
@@ -183,6 +207,13 @@ export default function CohortApprovals() {
                       )}
                     </p>
                   </div>
+                </div>
+
+                <div>
+                  <p className="text-sm font-semibold text-gray-700 mb-2">
+                    Batches ({(batchesByCohort.get(cohort.id) || []).length})
+                  </p>
+                  <BatchSummaryList batches={batchesByCohort.get(cohort.id) || []} />
                 </div>
 
                 {tab === "decided" && cohort.approval_remarks && (

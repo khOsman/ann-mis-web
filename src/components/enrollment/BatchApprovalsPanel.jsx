@@ -19,7 +19,10 @@ export default function BatchApprovalsPanel({ tab }) {
   const { data: batches, loading } = useLiveCollection("batches:all", allBatchesQuery, mapDoc, []);
 
   const { pending, decided } = useMemo(() => {
-    const live = batches.filter((batch) => batch.is_deleted !== true);
+    // Batches created with their cohort are decided with it (Cohorts tab).
+    const live = batches.filter(
+      (batch) => batch.is_deleted !== true && batch.in_cohort_package !== true
+    );
 
     return {
       pending: live

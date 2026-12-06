@@ -2,12 +2,12 @@ import { useState } from "react";
 import { auth } from "../../firebase";
 import { useAlert } from "../../context/AlertContext";
 import { useAuth } from "../../context/AuthContext";
+import { COHORT_DECISION } from "../../services/cohortApprovalService";
 import {
-  COHORT_DECISION,
-  decideCohortApproval,
-  submitCohortForApproval,
-  withdrawCohortApprovalRequest,
-} from "../../services/cohortApprovalService";
+  decideCohortPackage,
+  submitCohortPackage,
+  withdrawCohortPackage,
+} from "../../services/cohortPackageService";
 import {
   COHORT_APPROVAL_STATUS,
   getCohortApprovalStatus,
@@ -16,7 +16,7 @@ import {
 const DECISION_COPY = {
   [COHORT_DECISION.APPROVE]: {
     title: "Approve this cohort?",
-    body: "The cohort becomes Active and its registration form can be published.",
+    body: "The cohort becomes Active, its registration form can be published, and all of its batches are approved so enrolled participants can choose them.",
     confirm: "Approve",
     remarkLabel: "Remarks (optional)",
     remarkRequired: false,
@@ -24,7 +24,7 @@ const DECISION_COPY = {
   },
   [COHORT_DECISION.CHANGES]: {
     title: "Request changes",
-    body: "The cohort goes back to the requester, who can edit it and resubmit.",
+    body: "The cohort and its batches go back to the requester, who can edit them and resubmit.",
     confirm: "Send back for changes",
     remarkLabel: "What needs to change? (required)",
     remarkRequired: true,
@@ -32,7 +32,7 @@ const DECISION_COPY = {
   },
   [COHORT_DECISION.REJECT]: {
     title: "Reject this cohort",
-    body: "The cohort is rejected and cannot be resubmitted. A new cohort would have to be created.",
+    body: "The cohort and its batches are rejected and cannot be resubmitted. A new cohort would have to be created.",
     confirm: "Reject",
     remarkLabel: "Reason for rejection (required)",
     remarkRequired: true,
@@ -92,8 +92,8 @@ export default function CohortApprovalActions({ cohort, compact = false, onDone 
         disabled={busy}
         onClick={() =>
           run(
-            () => submitCohortForApproval({ cohortId: cohort.id, user: auth.currentUser }),
-            "Submitted for approval."
+            () => submitCohortPackage({ cohortId: cohort.id, user: auth.currentUser }),
+            "Cohort and batches submitted for approval."
           )
         }
         className={`${baseButton} bg-[var(--ann-pink)] text-white hover:opacity-90`}
@@ -114,8 +114,8 @@ export default function CohortApprovalActions({ cohort, compact = false, onDone 
         onClick={() =>
           run(
             () =>
-              withdrawCohortApprovalRequest({ cohortId: cohort.id, user: auth.currentUser }),
-            "Request withdrawn. You can edit the cohort and submit again."
+              withdrawCohortPackage({ cohortId: cohort.id, user: auth.currentUser }),
+            "Request withdrawn. You can edit the cohort and its batches and submit again."
           )
         }
         className={`${baseButton} border border-gray-300 text-gray-700 hover:border-[var(--ann-pink)] hover:text-[var(--ann-pink)]`}
@@ -204,14 +204,14 @@ export default function CohortApprovalActions({ cohort, compact = false, onDone 
                 onClick={() =>
                   run(
                     () =>
-                      decideCohortApproval({
+                      decideCohortPackage({
                         cohortId: cohort.id,
                         decision: dialog,
                         remarks,
                         user: auth.currentUser,
                       }),
                     dialog === COHORT_DECISION.APPROVE
-                      ? "Cohort approved and activated."
+                      ? "Cohort approved and activated, and its batches are approved."
                       : dialog === COHORT_DECISION.CHANGES
                       ? "Sent back to the requester for changes."
                       : "Cohort rejected."
