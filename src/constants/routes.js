@@ -25,6 +25,7 @@ export const ROUTES = {
   championFGDRosters: "/champions/fgd-rosters",
   championFGDRosterDetail: "/champions/fgd-rosters/:cohortId",
   championClassroom: "/champions/classroom",
+  championClassroomBatch: "/champions/classroom/batches/:batchId",
   championProjects: "/champions/projects",
   championProjectDetail: "/champions/projects/:projectId",
 
@@ -44,6 +45,7 @@ export const ROUTES = {
   enrollmentBulkUpdate: "/admin/participants/enrollment/bulk-update",
   enrollmentBatches: "/admin/participants/enrollment/batches",
   enrollmentProgress: "/admin/participants/enrollment/progress",
+  adminClassroom: "/admin/participants/classroom",
   selectionPhoneCalls: "/admin/participants/selection/phone-calls",
   selectionPhoneCallsCohort: "/admin/participants/selection/phone-calls/:cohortId",
   selectionPhoneCallsFGD: "/admin/participants/selection/phone-calls/:cohortId/:fgdId",

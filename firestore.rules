@@ -399,7 +399,11 @@ service cloud.firestore {
         return batchStatusBefore() in ["Not Submitted", "Changes Requested"]
           && !batchChanged().hasAny(batchApprovalFields().concat([
             "enrolled_count", "cohort_id", "cohort_code", "cohort_name",
-            "created_by_email", "created_by_name", "created_at", "is_deleted"]))
+            "created_by_email", "created_by_name", "created_at", "is_deleted",
+            "sessions_unlocked", "sessions_unlocked_by", "sessions_unlocked_at",
+            "facilitator_id", "facilitator_name", "facilitator_assigned_by",
+            "facilitator_assigned_at", "co_facilitator_id", "co_facilitator_name",
+            "co_facilitator_assigned_by", "co_facilitator_assigned_at"]))
           && validCapacity(request.resource.data.get("capacity", 0));
       }
 
@@ -423,6 +427,9 @@ service cloud.firestore {
       allow create: if isBatchStaff()
         && request.resource.data.get("approval_status", "") == "Not Submitted"
         && request.resource.data.get("enrolled_count", -1) == 0
+        && request.resource.data.get("sessions_unlocked", 0) == 0
+        && request.resource.data.get("facilitator_id", "") == ""
+        && request.resource.data.get("co_facilitator_id", "") == ""
         && request.resource.data.get("created_by_email", "") == request.auth.token.email
         && validCapacity(request.resource.data.get("capacity", 0));
 
@@ -442,6 +449,15 @@ service cloud.firestore {
     // facilitators or viewers.
     match /assessment_results/{resultId} {
       allow read: if isAdmin() || isYouthCoordinator() || isProgrammeHead();
+    }
+
+    // The 10 sessions of a cohort's classroom (title, description, details and
+    // material links). Written only by the server, which checks the links;
+    // staff can read them to edit. Participants and champions get the content
+    // through the server, which hands out only the sessions their batch has
+    // opened.
+    match /class_sessions/{sessionId} {
+      allow read: if isActiveUser();
     }
 
     match /fgds/{fgdId} {

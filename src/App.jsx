@@ -39,6 +39,8 @@ import ChampionParticipantProfile from "./pages/champions/portal/ChampionPartici
 import ChampionFGDRosters from "./pages/champions/portal/ChampionFGDRosters";
 import ChampionFGDRosterDetail from "./pages/champions/portal/ChampionFGDRosterDetail";
 import ChampionClassroom from "./pages/champions/portal/ChampionClassroom";
+import ChampionClassroomBatch from "./pages/champions/portal/ChampionClassroomBatch";
+import ClassroomManagement from "./pages/classroom/ClassroomManagement";
 import ChampionProjects from "./pages/champions/portal/ChampionProjects";
 import ChampionProjectDetail from "./pages/champions/portal/ChampionProjectDetail";
 import AllFGDs from "./pages/selection/fgd/AllFGDs";
@@ -175,6 +177,15 @@ export default function App() {
           />
 
           <Route
+            path={ROUTES.championClassroomBatch}
+            element={
+              <ProtectedRoute championOnly>
+                <ChampionClassroomBatch />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
             path={ROUTES.championProjects}
             element={
               <ProtectedRoute championOnly>
@@ -279,6 +290,15 @@ export default function App() {
             element={
               <ProtectedRoute permission="batchManage">
                 <BatchManagement />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.adminClassroom}
+            element={
+              <ProtectedRoute permission="classroomManage">
+                <ClassroomManagement />
               </ProtectedRoute>
             }
           />

@@ -33,6 +33,7 @@ export const DEFAULT_PERMISSIONS = {
   enrollmentUpdate: false,
   batchManage: false,
   assessmentResults: false,
+  classroomManage: false,
 };
 
 export const ROLE_PERMISSIONS = {
@@ -56,6 +57,7 @@ export const ROLE_PERMISSIONS = {
     enrollmentUpdate: true,
     batchManage: true,
     assessmentResults: true,
+    classroomManage: true,
   },
 
   admin: {
@@ -78,6 +80,7 @@ export const ROLE_PERMISSIONS = {
     enrollmentUpdate: true,
     batchManage: true,
     assessmentResults: true,
+    classroomManage: true,
   },
 
   viewer: {
@@ -100,6 +103,7 @@ export const ROLE_PERMISSIONS = {
     enrollmentUpdate: false,
     batchManage: false,
     assessmentResults: false,
+    classroomManage: false,
   },
 
   // Same read-only footprint as viewer, plus the ability to manually key in
@@ -125,6 +129,7 @@ export const ROLE_PERMISSIONS = {
     enrollmentUpdate: true,
     batchManage: true,
     assessmentResults: true,
+    classroomManage: true,
   },
 
   // Same read-only footprint as viewer, plus the authority to decide cohort
@@ -150,6 +155,7 @@ export const ROLE_PERMISSIONS = {
     enrollmentUpdate: false,
     batchManage: false,
     assessmentResults: true,
+    classroomManage: false,
   },
 
   pending: {
