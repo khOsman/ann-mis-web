@@ -3,11 +3,30 @@ import { BATCH_CAPACITY_MAX, BATCH_NAME_MAX } from "../../services/batchService"
 const field =
   "w-full border border-gray-300 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[var(--ann-pink)]";
 
-// The details of one batch. `form` holds the strings, `onChange(name, value)`
-// reports an edit. Shared by the Create Cohort form, the cohort page and the
-// Batches page's own dialog so a batch always asks for the same things.
+// "2026-09-05" -> "Saturday". Read as a calendar date, not a moment in time,
+// so the timezone can't shift it to the neighbouring day.
+const weekdayOf = (isoDate) => {
+  const [year, month, day] = String(isoDate || "").split("-").map(Number);
+
+  if (!year || !month || !day) return "";
+
+  return new Date(year, month - 1, day).toLocaleDateString("en-US", { weekday: "long" });
+};
+
+// The details of one batch. `form` holds the strings and `onChange(nextForm)`
+// receives the whole updated form. The class day is not typed: it follows the
+// start date, so picking a date fills in the weekday. Shared by the Create
+// Cohort form, the cohort page and the Batches page's own dialog so a batch
+// always asks for the same things.
 export default function BatchFormFields({ form, onChange }) {
-  const handle = (event) => onChange(event.target.name, event.target.value);
+  const handle = (event) => {
+    const { name, value } = event.target;
+    const next = { ...form, [name]: value };
+
+    if (name === "start_date") next.session_days = weekdayOf(value);
+
+    onChange(next);
+  };
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -24,8 +43,15 @@ export default function BatchFormFields({ form, onChange }) {
         <input type="number" min="1" max={BATCH_CAPACITY_MAX} name="capacity" value={form.capacity} onChange={handle} className={field} />
       </div>
       <div className="sm:col-span-2">
-        <label className="block text-sm font-semibold text-gray-700 mb-1">Class days</label>
-        <input name="session_days" value={form.session_days} onChange={handle} placeholder="Saturday and Monday" className={field} />
+        <label className="block text-sm font-semibold text-gray-700 mb-1">Class day</label>
+        <input
+          name="session_days"
+          value={form.session_days}
+          readOnly
+          tabIndex={-1}
+          placeholder="Filled in from the start date"
+          className={`${field} bg-gray-50 text-gray-600`}
+        />
       </div>
       <div>
         <label className="block text-sm font-semibold text-gray-700 mb-1">Start time</label>
