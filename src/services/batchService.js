@@ -27,6 +27,9 @@ import {
 // enrolled_count is written only by the server so the seat count stays exact.
 
 export const BATCH_NAME_MAX = 60;
+
+// A batch is named by its shift.
+export const BATCH_NAME_OPTIONS = ["Morning", "Evening"];
 export const BATCH_CAPACITY_MAX = 500;
 
 export const BLANK_BATCH_FORM = {
@@ -75,19 +78,26 @@ export const isBatchEditable = (batch) =>
   [STATUS.NOT_SUBMITTED, STATUS.CHANGES_REQUESTED].includes(batchApprovalStatus(batch));
 
 // Returns an error message, or "" when the form is fine. `otherBatches` are
-// the cohort's other batches, to keep names unique within a cohort.
+// the cohort's other batches: with only two shift names, a batch is a
+// duplicate when another has the same shift AND the same start date.
 export const validateBatch = (form, otherBatches = []) => {
   const name = (form.name || "").trim();
   const capacity = Number(form.capacity);
 
-  if (!name) return "Give the batch a name.";
+  if (!name) return "Choose the batch (Morning or Evening).";
   if (name.length > BATCH_NAME_MAX) return `The name can be at most ${BATCH_NAME_MAX} characters.`;
 
-  if (otherBatches.some((other) => (other.name || "").trim().toLowerCase() === name.toLowerCase())) {
-    return "This cohort already has a batch with that name.";
-  }
-
   if (!form.start_date) return "Choose the start date.";
+
+  if (
+    otherBatches.some(
+      (other) =>
+        (other.name || "").trim().toLowerCase() === name.toLowerCase() &&
+        other.start_date === form.start_date
+    )
+  ) {
+    return `This cohort already has a ${name} batch starting on that date.`;
+  }
 
   if (!Number.isInteger(capacity) || capacity < 1 || capacity > BATCH_CAPACITY_MAX) {
     return `Capacity must be a whole number from 1 to ${BATCH_CAPACITY_MAX}.`;
