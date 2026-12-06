@@ -187,10 +187,7 @@ export default function CohortBatchesPanel({ cohort }) {
             </p>
 
             <div className="mt-5">
-              <BatchFormFields
-                form={form}
-                onChange={(name, value) => setForm((prev) => ({ ...prev, [name]: value }))}
-              />
+              <BatchFormFields form={form} onChange={setForm} />
             </div>
 
             <div className="mt-6 flex justify-end gap-3">

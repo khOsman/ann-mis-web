@@ -289,10 +289,7 @@ export default function BatchManagement() {
             <p className="text-sm text-gray-500 mt-1">{cohort?.cohort_code} - {cohort?.cohort_name}</p>
 
             <div className="mt-5">
-              <BatchFormFields
-                form={form}
-                onChange={(name, value) => setForm((prev) => ({ ...prev, [name]: value }))}
-              />
+              <BatchFormFields form={form} onChange={setForm} />
             </div>
 
             <div className="mt-6 flex justify-end gap-3">

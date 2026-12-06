@@ -4,8 +4,7 @@ import { BLANK_BATCH_FORM } from "../../services/batchService";
 // A list of batches being filled in (the Create Cohort form). `rows` is an
 // array of batch forms; `onChange(nextRows)` receives the whole new array.
 export default function BatchRowsEditor({ rows, onChange }) {
-  const update = (index, name, value) =>
-    onChange(rows.map((row, i) => (i === index ? { ...row, [name]: value } : row)));
+  const update = (index, next) => onChange(rows.map((row, i) => (i === index ? next : row)));
 
   const remove = (index) => onChange(rows.filter((_, i) => i !== index));
 
@@ -26,7 +25,7 @@ export default function BatchRowsEditor({ rows, onChange }) {
             )}
           </div>
 
-          <BatchFormFields form={row} onChange={(name, value) => update(index, name, value)} />
+          <BatchFormFields form={row} onChange={(next) => update(index, next)} />
         </div>
       ))}
 
