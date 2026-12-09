@@ -91,7 +91,7 @@ export default function ChampionRegistration() {
         <div className="lg:col-span-7 p-6 sm:p-10">
           <div className="mb-8">
             <p className="text-sm font-bold text-[var(--ann-pink)] uppercase tracking-wide">
-              ANN MIS
+              BYP MIS
             </p>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-[var(--ann-text-dark)] mt-2">
               Champions Pool Registration

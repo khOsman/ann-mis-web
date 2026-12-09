@@ -104,7 +104,7 @@ export default function AllUsers() {
   };
 
   return (
-    <AdminLayout title="User Management" subtitle="Manage ANN MIS users and access">
+    <AdminLayout title="User Management" subtitle="Manage BYP MIS users and access">
       <PageContainer className="py-6 lg:py-8">
         <div className="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">

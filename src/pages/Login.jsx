@@ -80,7 +80,7 @@ export default function Login() {
           <div className="w-full max-w-md text-center">
             <h2 className="text-2xl sm:text-3xl font-bold text-[var(--ann-text-dark)]">Welcome to</h2>
             <h1 className="text-4xl sm:text-5xl font-extrabold mt-2">
-              <span className="text-[var(--ann-purple)]">ANN</span>{" "}
+              <span className="text-[var(--ann-purple)]">BYP</span>{" "}
               <span className="text-[var(--ann-pink)]">MIS</span>
             </h1>
 
