@@ -257,7 +257,7 @@ export default function BatchManagement() {
                                 </button>
                               )}
 
-                              {isAdmin &&
+                              {isOwner(batch) &&
                                 taken === 0 &&
                                 [STATUS.NOT_SUBMITTED, STATUS.CHANGES_REQUESTED, STATUS.REJECTED].includes(status) && (
                                   <button

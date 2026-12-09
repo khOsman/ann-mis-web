@@ -13,8 +13,9 @@ import { useAuth } from "../../context/AuthContext";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import CohortStatusBadge from "../../components/cohorts/CohortStatusBadge";
 import CohortApprovalBadge from "../../components/cohorts/CohortApprovalBadge";
-import { canEditCohort } from "../../constants/cohortApproval";
+import { canDeleteDraftCohort, canEditCohort } from "../../constants/cohortApproval";
 import { useCohorts } from "../../hooks";
+import { deleteDraftCohort } from "../../services/cohortPackageService";
 import {
   previewCohortDataDeletion,
   deleteCohortCompletely,
@@ -35,6 +36,8 @@ export default function AllCohorts() {
   } = useCohorts();
 
   const [archiveTarget, setArchiveTarget] = useState(null);
+  const [draftDeleteTarget, setDraftDeleteTarget] = useState(null);
+  const [deletingDraft, setDeletingDraft] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState(STATUS_FILTER_ALL);
 
@@ -81,6 +84,24 @@ export default function AllCohorts() {
     } catch (error) {
       console.error("Failed to archive cohort:", error);
       showAlert("error", error.message || "Failed to archive cohort.");
+    }
+  };
+
+  const handleDeleteDraft = async () => {
+    const target = draftDeleteTarget;
+
+    if (!target) return;
+
+    setDeletingDraft(true);
+
+    try {
+      await deleteDraftCohort(target.id);
+      showAlert("success", `${target.cohort_name || "Draft cohort"} and its batches were deleted.`);
+    } catch (error) {
+      showAlert("error", error.message || "Failed to delete the draft cohort.");
+    } finally {
+      setDeletingDraft(false);
+      setDraftDeleteTarget(null);
     }
   };
 
@@ -329,6 +350,20 @@ export default function AllCohorts() {
                             </button>
                           )}
 
+                          {!isSuperAdmin &&
+                            canDeleteDraftCohort({
+                              cohort,
+                              canRequest,
+                              userEmail: auth.currentUser?.email,
+                            }) && (
+                              <button
+                                onClick={() => setDraftDeleteTarget(cohort)}
+                                className="px-3 py-2 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold"
+                              >
+                                Delete draft
+                              </button>
+                            )}
+
                           {isSuperAdmin && (
                             <button
                               onClick={() => openDeleteTarget(cohort)}
@@ -359,6 +394,17 @@ export default function AllCohorts() {
         variant="danger"
         onConfirm={handleArchive}
         onCancel={() => setArchiveTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={!!draftDeleteTarget}
+        title={`Delete the draft ${draftDeleteTarget?.cohort_code || "cohort"}?`}
+        message="This permanently deletes the draft cohort and the batches under it. It cannot be undone."
+        confirmText={deletingDraft ? "Deleting..." : "Delete"}
+        cancelText="Cancel"
+        variant="danger"
+        onConfirm={handleDeleteDraft}
+        onCancel={() => !deletingDraft && setDraftDeleteTarget(null)}
       />
 
       {deleteTarget && (

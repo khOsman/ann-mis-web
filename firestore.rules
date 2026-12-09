@@ -189,7 +189,15 @@ service cloud.firestore {
       allow update: if isYouthCoordinator()
         && resource.data.get("created_by_email", "") == request.auth.token.email
         && (isSubmission() || isWithdrawal() || isRequesterEdit());
-      allow delete: if isSuperAdmin();
+      // Super admin can delete any cohort. A Youth Coordinator can delete only a
+      // draft they created that was never approved and has no registrations
+      // (its batches go with it, see the batches block).
+      allow delete: if isSuperAdmin()
+        || (isYouthCoordinator()
+          && resource.data.get("created_by_email", "") == request.auth.token.email
+          && resource.data.get("status", "") == "Draft"
+          && approvalBefore() in ["Not Submitted", "Changes Requested", "Rejected"]
+          && resource.data.get("total_registrations", 0) == 0);
 
       // The public registration form (publicRegistrationService.js) submits
       // unauthenticated and bumps these two counters by exactly 1 per
@@ -438,9 +446,9 @@ service cloud.firestore {
 
       allow update: if (isProgrammeHead() || isSuperAdmin()) && batchDecision();
 
-      // Deleting is admin / super admin only. A Youth Coordinator can edit,
-      // submit or withdraw a batch, but never delete one.
-      allow delete: if isAdmin()
+      // A Youth Coordinator can delete only a batch they created that was never
+      // approved and has nobody in it; an admin can delete any such batch.
+      allow delete: if isBatchStaff() && isBatchOwner()
         && resource.data.get("enrolled_count", 0) == 0
         && batchStatusBefore() in ["Not Submitted", "Changes Requested", "Rejected"];
     }

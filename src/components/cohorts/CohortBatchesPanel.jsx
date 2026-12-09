@@ -157,15 +157,13 @@ export default function CohortBatchesPanel({ cohort }) {
                 >
                   Edit
                 </button>
-                {isAdmin && (
-                  <button
-                    type="button"
-                    onClick={() => setDeleteTarget(batch)}
-                    className="px-3 py-2 rounded-lg border border-red-200 text-red-600 text-xs font-semibold hover:bg-red-50"
-                  >
-                    Remove
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => setDeleteTarget(batch)}
+                  className="px-3 py-2 rounded-lg border border-red-200 text-red-600 text-xs font-semibold hover:bg-red-50"
+                >
+                  Remove
+                </button>
               </>
             ) : null
           }
