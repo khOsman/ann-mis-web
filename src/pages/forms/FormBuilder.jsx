@@ -27,6 +27,7 @@ import { db } from "../../firebase";
 import AdminLayout from "../../layouts/AdminLayout";
 import PageContainer from "../../layouts/PageContainer";
 import { useAlert } from "../../context/AlertContext";
+import { useAuth } from "../../context/AuthContext";
 import { ROUTES } from "../../constants/routes";
 import { FIELD_TYPES } from "../../constants/fieldTypes";
 import RichTextEditor from "../../components/common/RichTextEditor";
@@ -108,6 +109,7 @@ export default function FormBuilder() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { showAlert } = useAlert();
+  const { isAdmin } = useAuth();
 
   const { data: formMeta } = useFormDoc(id);
   const { data: liveFields } = useFormFields(id);
@@ -1427,14 +1429,16 @@ const handleCopyLink = async () => {
                   )}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => handleDeleteField(selectedField.id)}
-                  className="w-full flex items-center justify-center gap-2 border border-red-200 text-red-600 rounded-xl px-4 py-3 text-sm font-semibold hover:bg-red-50"
-                >
-                  <Trash2 size={16} />
-                  Delete Field
-                </button>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteField(selectedField.id)}
+                    className="w-full flex items-center justify-center gap-2 border border-red-200 text-red-600 rounded-xl px-4 py-3 text-sm font-semibold hover:bg-red-50"
+                  >
+                    <Trash2 size={16} />
+                    Delete Field
+                  </button>
+                )}
               </div>
             )}
           </aside>

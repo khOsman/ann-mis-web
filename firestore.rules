@@ -438,7 +438,9 @@ service cloud.firestore {
 
       allow update: if (isProgrammeHead() || isSuperAdmin()) && batchDecision();
 
-      allow delete: if isBatchStaff() && isBatchOwner()
+      // Deleting is admin / super admin only. A Youth Coordinator can edit,
+      // submit or withdraw a batch, but never delete one.
+      allow delete: if isAdmin()
         && resource.data.get("enrolled_count", 0) == 0
         && batchStatusBefore() in ["Not Submitted", "Changes Requested", "Rejected"];
     }

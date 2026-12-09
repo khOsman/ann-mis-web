@@ -15,7 +15,7 @@ import ConfirmDialog from "../../components/common/ConfirmDialog";
 export default function AllDatabases() {
   const navigate = useNavigate();
   const { showAlert } = useAlert();
-  const { isViewer } = useAuth();
+  const { isViewer, isAdmin } = useAuth();
 
   const { data: databases, loading } = useDatabases();
   const { data: dataPoints } = useDataPoints();
@@ -194,7 +194,7 @@ export default function AllDatabases() {
                             Manage Data Points
                           </button>
 
-                          {!isViewer && !database.is_system && (
+                          {isAdmin && !database.is_system && (
                             <button
                               onClick={() => setDeleteTarget(database)}
                               className="px-3 py-2 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold"

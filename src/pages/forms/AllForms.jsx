@@ -14,7 +14,7 @@ import ConfirmDialog from "../../components/common/ConfirmDialog";
 export default function AllForms() {
   const navigate = useNavigate();
   const { showAlert } = useAlert();
-  const { isViewer } = useAuth();
+  const { isViewer, isAdmin } = useAuth();
 
   const { data: forms, loading } = useForms();
   const [search, setSearch] = useState("");
@@ -292,7 +292,7 @@ export default function AllForms() {
                             </button>
                           )}
 
-                          {!isViewer && (
+                          {isAdmin && (
                             <button
                                   onClick={() => setDeleteTargetId(form.id)}
                                   className="px-3 py-2 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold"

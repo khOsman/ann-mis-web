@@ -22,7 +22,7 @@ export default function DatabaseDetail() {
   const { databaseId } = useParams();
   const navigate = useNavigate();
   const { showAlert } = useAlert();
-  const { isViewer } = useAuth();
+  const { isViewer, isAdmin } = useAuth();
 
   const { data: databases } = useDatabases();
   const database = databases.find((item) => item.id === databaseId);
@@ -252,7 +252,7 @@ export default function DatabaseDetail() {
                       <td className="p-4 text-gray-600">{dataPoint.field_type}</td>
 
                       <td className="p-4">
-                        {!isViewer && !dataPoint.is_system && (
+                        {isAdmin && !dataPoint.is_system && (
                           <button
                             onClick={() => setDeleteTarget(dataPoint)}
                             className="px-3 py-2 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold"
