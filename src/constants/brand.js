@@ -1,5 +1,5 @@
 export const BRAND = {
-  appName: "ANN",
+  appName: "BYP",
   mis:"MIS",
   fullName: "Amra Notun Network",
   tagline: "A Changemakers’ Network",

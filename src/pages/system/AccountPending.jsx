@@ -22,7 +22,7 @@ export default function AccountPending() {
         </h1>
 
         <p className="mt-4 text-gray-600 leading-7">
-          Your ANN MIS account has been created successfully. An administrator
+          Your BYP MIS account has been created successfully. An administrator
           needs to review and approve your access before you can use the system.
         </p>
 

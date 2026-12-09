@@ -34,7 +34,7 @@ export default function ReportsDashboard() {
   return (
     <AdminLayout
       title="Reports"
-      subtitle="Build, customize, and export ANN MIS reports"
+      subtitle="Build, customize, and export BYP MIS reports"
     >
       <PageContainer className="py-6 lg:py-8">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
