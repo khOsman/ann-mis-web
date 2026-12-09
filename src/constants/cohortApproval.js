@@ -43,6 +43,22 @@ export const isCohortEditableByRequester = (cohort) =>
 
 export const canSubmitCohortForApproval = isCohortEditableByRequester;
 
+// A Youth Coordinator may delete a cohort only while it is their own draft
+// that was never approved and has no registrations. The batches under it are
+// deleted with it. (Super admin has its own, fuller delete.)
+export const canDeleteDraftCohort = ({ cohort, canRequest, userEmail }) =>
+  Boolean(canRequest) &&
+  Boolean(userEmail) &&
+  cohort.created_by_email === userEmail &&
+  cohort.status === "Draft" &&
+  cohort.is_deleted !== true &&
+  !(Number(cohort.total_registrations) > 0) &&
+  [
+    COHORT_APPROVAL_STATUS.NOT_SUBMITTED,
+    COHORT_APPROVAL_STATUS.CHANGES_REQUESTED,
+    COHORT_APPROVAL_STATUS.REJECTED,
+  ].includes(getCohortApprovalStatus(cohort));
+
 // Whether the signed-in user may open the Edit page for a cohort.
 //  * Nobody edits a cohort while it is awaiting a decision or after it was
 //    rejected (the Programme Head is reviewing / has closed it).

@@ -1,4 +1,14 @@
-import { collection, doc, getDoc, serverTimestamp, writeBatch } from "firebase/firestore";
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  query,
+  serverTimestamp,
+  where,
+  writeBatch,
+} from "firebase/firestore";
 import { db } from "../firebase";
 import { COLLECTIONS } from "../constants/collections";
 import { createCohort } from "../entities";
@@ -146,6 +156,42 @@ export const decideCohortPackage = async ({ cohortId, decision, remarks = "", us
   pending.forEach((batch) =>
     commit.update(batchRef(batch.id), batchDecisionFields({ decision, remarks, user }))
   );
+
+  await commit.commit();
+};
+
+// Youth Coordinator: delete a draft cohort they created, together with the
+// batches under it, in one commit (so a cohort is never left without its
+// batches or the other way round). Only a draft that was never approved, has no
+// registrations and no registration form; the rules refuse anything else.
+export const deleteDraftCohort = async (cohortId) => {
+  const current = await readCohort(cohortId);
+
+  if (current.status !== "Draft" || Number(current.total_registrations) > 0) {
+    throw new Error("Only a draft cohort with no registrations can be deleted.");
+  }
+
+  if ([STATUS.PENDING, STATUS.APPROVED].includes(current.approval_status || STATUS.APPROVED)) {
+    throw new Error(
+      current.approval_status === STATUS.PENDING
+        ? "Withdraw the request first, then delete the cohort."
+        : "An approved cohort cannot be deleted here."
+    );
+  }
+
+  const forms = await getDocs(
+    query(collection(db, COLLECTIONS.FORMS), where("cohort_id", "==", cohortId), limit(5))
+  );
+
+  if (forms.docs.some((item) => item.data().is_deleted !== true)) {
+    throw new Error("This cohort already has a registration form. Ask an admin to remove it.");
+  }
+
+  const batches = await getBatchesOfCohort(cohortId);
+  const commit = writeBatch(db);
+
+  batches.forEach((batch) => commit.delete(batchRef(batch.id)));
+  commit.delete(cohortRef(cohortId));
 
   await commit.commit();
 };
