@@ -22,6 +22,7 @@ Rejected. Cohort and batches move in one writeBatch; `in_cohort_package` marks t
 
 **Gotchas**
 - A cohort with no `approval_status` counts as Approved (pre-workflow data).
-- KNOWN GAP: `deleteCohortCompletely` does not delete the cohort's `batches` or `class_sessions`.
+- `deleteCohortCompletely` also removes batches, class_sessions, assessment_results and
+  enrollment_bulk_updates. `deleteAllCohortData` (reset, keeps the cohort) leaves those four.
 - Editing a draft cohort's code/name leaves the copies on its batches stale.
 - Delete: super admin any cohort; YC only own never-approved Draft with 0 registrations and no form.

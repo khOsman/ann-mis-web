@@ -1,8 +1,8 @@
 # Task board
 
 ## Backlog
-- [BE/FE] Full cohort delete should also remove batches, class_sessions, pre-assessment results and
-  enrollment upload history, and show those counts before confirming. (offered, awaiting user's yes)
+- [BE/FE] "Delete all data" (cohort reset) keeps batches with their old seat counts, and keeps
+  pre-assessment results of the removed participants.
 - [FE] Visual check of the classroom screens in a browser.
 - [FE] Facilitator attendance and participant lists.
 - [BE] Participant FGD invitation and payment emails.
@@ -15,6 +15,7 @@
 (none)
 
 ## Done
+- 2026-12-10 Full cohort delete removes batches, class sessions, pre-assessments, upload history (on Dev)
 - 2026-12-09 YC delete limits (merged to production)
 - 2026-12-09 Rename to BYP MIS (merged)
 - 2026-12-06 Classroom feature (merged)

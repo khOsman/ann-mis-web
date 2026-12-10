@@ -335,6 +335,8 @@ service cloud.firestore {
           "created_by_email", "created_at"])
         && request.resource.data.created_by_email == request.auth.token.email
         && request.resource.data.created_at == request.time;
+      // Only when the whole cohort is deleted.
+      allow delete: if isSuperAdmin();
     }
 
     // Batches: groups of enrolled participants who attend class together. A
@@ -447,10 +449,12 @@ service cloud.firestore {
       allow update: if (isProgrammeHead() || isSuperAdmin()) && batchDecision();
 
       // A Youth Coordinator can delete only a batch they created that was never
-      // approved and has nobody in it; an admin can delete any such batch.
-      allow delete: if isBatchStaff() && isBatchOwner()
-        && resource.data.get("enrolled_count", 0) == 0
-        && batchStatusBefore() in ["Not Submitted", "Changes Requested", "Rejected"];
+      // approved and has nobody in it; an admin can delete any such batch. A
+      // super admin can delete any batch, which deleting a whole cohort needs.
+      allow delete: if isSuperAdmin()
+        || (isBatchStaff() && isBatchOwner()
+          && resource.data.get("enrolled_count", 0) == 0
+          && batchStatusBefore() in ["Not Submitted", "Changes Requested", "Rejected"]);
     }
 
     // The pre-assessment: a participant's answers and score. Written only by the
@@ -459,6 +463,8 @@ service cloud.firestore {
     // facilitators or viewers.
     match /assessment_results/{resultId} {
       allow read: if isAdmin() || isYouthCoordinator() || isProgrammeHead();
+      // Only when the whole cohort is deleted.
+      allow delete: if isSuperAdmin();
     }
 
     // The 10 sessions of a cohort's classroom (title, description, details and
@@ -468,6 +474,8 @@ service cloud.firestore {
     // opened.
     match /class_sessions/{sessionId} {
       allow read: if isActiveUser();
+      // Only when the whole cohort is deleted.
+      allow delete: if isSuperAdmin();
     }
 
     match /fgds/{fgdId} {

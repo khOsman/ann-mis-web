@@ -7,3 +7,4 @@
 - 2026-12-09 Renamed ANN MIS to BYP MIS — web-shared, server-core
 - 2026-12-09 YC can delete only own draft cohort/batches — cohorts, forms-registration, data-reports, firestore-rules
 - 2026-12-10 Project map built
+- 2026-12-10 Full cohort delete cleans up everything under it — cohorts, firestore-rules
