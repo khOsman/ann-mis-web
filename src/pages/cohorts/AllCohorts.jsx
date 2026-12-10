@@ -23,6 +23,18 @@ import {
 
 const STATUS_FILTER_ALL = "All";
 
+// What a full cohort delete removes, as shown before the super admin confirms.
+const DELETE_COUNTS = [
+  ["participantCount", "Participants"],
+  ["responseCount", "Form responses"],
+  ["fgdCount", "FGDs"],
+  ["formCount", "Forms"],
+  ["batchCount", "Batches"],
+  ["sessionCount", "Class sessions"],
+  ["assessmentCount", "Pre-assessments"],
+  ["uploadCount", "Enrollment uploads"],
+];
+
 export default function AllCohorts() {
   const navigate = useNavigate();
   const { showAlert } = useAlert();
@@ -423,30 +435,12 @@ export default function AllCohorts() {
             ) : (
               deletePreview && (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm bg-red-50 rounded-xl p-4 mt-5">
-                  <div>
-                    <p className="text-gray-500">Participants</p>
-                    <p className="font-bold text-lg text-red-700">
-                      {deletePreview.participantCount}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-gray-500">Form Responses</p>
-                    <p className="font-bold text-lg text-red-700">
-                      {deletePreview.responseCount}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-gray-500">FGDs</p>
-                    <p className="font-bold text-lg text-red-700">
-                      {deletePreview.fgdCount}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-gray-500">Forms</p>
-                    <p className="font-bold text-lg text-red-700">
-                      {deletePreview.formCount}
-                    </p>
-                  </div>
+                  {DELETE_COUNTS.map(([key, label]) => (
+                    <div key={key}>
+                      <p className="text-gray-500">{label}</p>
+                      <p className="font-bold text-lg text-red-700">{deletePreview[key]}</p>
+                    </div>
+                  ))}
                 </div>
               )
             )}
@@ -496,7 +490,9 @@ export default function AllCohorts() {
       <ConfirmDialog
         open={showDeleteConfirmDialog}
         title={`Delete ${deleteTarget?.cohort_code || "this cohort"} permanently?`}
-        message={`This will permanently delete the cohort record and ${deletePreview?.participantCount || 0} participant(s), ${deletePreview?.responseCount || 0} form response(s), ${deletePreview?.fgdCount || 0} FGD(s), and ${deletePreview?.formCount || 0} form(s). This cannot be undone.`}
+        message={`This will permanently delete the cohort record and everything under it: ${DELETE_COUNTS.map(
+          ([key, label]) => `${deletePreview?.[key] || 0} ${label.toLowerCase()}`
+        ).join(", ")}. This cannot be undone.`}
         confirmText="Delete Everything"
         cancelText="Cancel"
         variant="danger"

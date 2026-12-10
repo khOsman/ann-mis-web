@@ -109,16 +109,36 @@ const gatherDirectCohortIds = async (cohortId) => {
   return { participantIds, responseIds, fgdIds, formIds };
 };
 
+// Records that belong to the cohort itself rather than to its registrations.
+// They are removed only when the whole cohort is deleted, not by the "wipe
+// and start over" action.
+const gatherCohortOwnedIds = async (cohortId) => {
+  const [batchIds, sessionIds, assessmentIds, uploadIds] = await Promise.all([
+    getIdsWhere(COLLECTIONS.BATCHES, "cohort_id", cohortId),
+    getIdsWhere(COLLECTIONS.CLASS_SESSIONS, "cohort_id", cohortId),
+    getIdsWhere(COLLECTIONS.ASSESSMENT_RESULTS, "cohort_id", cohortId),
+    getIdsWhere(COLLECTIONS.ENROLLMENT_BULK_UPDATES, "cohort_id", cohortId),
+  ]);
+
+  return { batchIds, sessionIds, assessmentIds, uploadIds };
+};
+
 // Read-only — lets the UI show exact counts before the admin confirms.
 export const previewCohortDataDeletion = async (cohortId) => {
-  const { participantIds, responseIds, fgdIds, formIds } =
-    await gatherDirectCohortIds(cohortId);
+  const [{ participantIds, responseIds, fgdIds, formIds }, owned] = await Promise.all([
+    gatherDirectCohortIds(cohortId),
+    gatherCohortOwnedIds(cohortId),
+  ]);
 
   return {
     participantCount: participantIds.length,
     responseCount: responseIds.length,
     fgdCount: fgdIds.length,
     formCount: formIds.length,
+    batchCount: owned.batchIds.length,
+    sessionCount: owned.sessionIds.length,
+    assessmentCount: owned.assessmentIds.length,
+    uploadCount: owned.uploadIds.length,
   };
 };
 
@@ -189,13 +209,29 @@ export const deleteAllCohortData = async (cohortId) => {
 };
 
 // Deletes every participant, form response, FGD, and form tied to this
-// cohort, AND the cohort document itself — a genuinely irreversible,
+// cohort, its batches, class sessions, pre-assessment results and enrollment
+// upload history, AND the cohort document itself — a genuinely irreversible,
 // super-admin-only action (see firestore.rules: cohorts delete is
 // isSuperAdmin() only, unlike the isAdmin()-level archive/update).
 export const deleteCohortCompletely = async (cohortId) => {
+  const owned = await gatherCohortOwnedIds(cohortId);
+
+  // These go first: if the rules refuse them (not deployed yet), the delete
+  // stops before any participant data has been touched.
+  await batchDelete(COLLECTIONS.CLASS_SESSIONS, owned.sessionIds);
+  await batchDelete(COLLECTIONS.ASSESSMENT_RESULTS, owned.assessmentIds);
+  await batchDelete(COLLECTIONS.ENROLLMENT_BULK_UPDATES, owned.uploadIds);
+  await batchDelete(COLLECTIONS.BATCHES, owned.batchIds);
+
   const counts = await wipeAllCohortData(cohortId);
 
   await deleteDoc(doc(db, COLLECTIONS.COHORTS, cohortId));
 
-  return counts;
+  return {
+    ...counts,
+    deletedBatches: owned.batchIds.length,
+    deletedSessions: owned.sessionIds.length,
+    deletedAssessments: owned.assessmentIds.length,
+    deletedUploads: owned.uploadIds.length,
+  };
 };
