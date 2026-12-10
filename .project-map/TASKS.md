@@ -15,7 +15,7 @@
 (none)
 
 ## Done
-- 2026-12-10 Full cohort delete removes batches, class sessions, pre-assessments, upload history (on Dev)
+- 2026-12-10 Full cohort delete removes batches, class sessions, pre-assessments, upload history (merged to production)
 - 2026-12-09 YC delete limits (merged to production)
 - 2026-12-09 Rename to BYP MIS (merged)
 - 2026-12-06 Classroom feature (merged)
