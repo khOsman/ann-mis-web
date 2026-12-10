@@ -9,3 +9,4 @@
 - 2026-12-10 Project map built
 - 2026-12-10 Full cohort delete cleans up everything under it — cohorts, firestore-rules
 - 2026-12-10 Locked down public participant create and champion management — firestore-rules, champions, server-admin-api
+- 2026-12-10 Scoped champion access to participant data; made drafts and staff emails private — firestore-rules, forms-registration, champions

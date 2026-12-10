@@ -69,6 +69,17 @@ service cloud.firestore {
       return isActiveUser() || isActiveChampion();
     }
 
+    // A champion may see a participant only through an FGD they work on: one
+    // they are assigned to (Selection Committee), or one that names them as a
+    // phone caller. Any other champion sees no participant data.
+    function championWorksOnFgd(fgdId) {
+      return isActiveChampion()
+        && fgdId is string && fgdId != ""
+        && (fgdId in get(currentChampionDoc()).data.get("assigned_fgd_ids", [])
+          || request.auth.uid in get(/databases/$(database)/documents/fgds/$(fgdId))
+            .data.get("phone_caller_ids", []));
+    }
+
     match /users/{userId} {
       allow read: if isBracUser()
         && (request.auth.uid == userId || isActiveUser());
@@ -233,7 +244,14 @@ service cloud.firestore {
     }
 
     match /forms/{formId} {
-      allow read: if true;
+      // Staff see every form. The public sees only published ones (the
+      // registration page asks for exactly that), so drafts and closed forms
+      // stay private. Never store staff email addresses on a form: a
+      // published one is readable by anyone.
+      allow read: if isActiveUser();
+      allow get: if resource.data.status == "Published"
+        && resource.data.get("is_deleted", false) != true;
+      allow list: if resource.data.status == "Published";
 
       // Same reasoning as cohorts above — bounded to the exact +1 the
       // public registration transaction performs.
@@ -269,17 +287,22 @@ service cloud.firestore {
     }
 
     match /form_fields/{fieldId} {
-      allow read: if true;
+      // The questions of a published form are public; a draft's are not.
+      allow read: if isActiveUser()
+        || get(/databases/$(database)/documents/forms/$(resource.data.form_id))
+          .data.status == "Published";
       allow create, update, delete: if isAdmin();
     }
 
     match /form_responses/{responseId} {
       allow create: if true;
-      // isSelectionUser() (not isActiveUser()) — an active champion needs
-      // this to read a participant's application answers on the new
-      // Selection Committee participant profile page, same as they can
-      // already read the participants/fgds docs those answers belong to.
-      allow read: if isSelectionUser();
+      // Staff, plus a champion who works on that participant's FGD (the
+      // Selection Committee reads application answers on the participant
+      // profile page).
+      allow read: if isActiveUser()
+        || (isActiveChampion() && championWorksOnFgd(
+          get(/databases/$(database)/documents/participants/$(resource.data.participant_id))
+            .data.get("fgd_id", "")));
       allow update: if isAdmin();
       allow delete: if isSuperAdmin();
     }
@@ -341,8 +364,9 @@ service cloud.firestore {
 
       // Admins also create participants from imports, with other statuses.
       allow create: if isAdmin() || isNewRegistration();
-      allow read: if isSelectionUser()
-        || (isSignedIn() && request.auth.uid == participantId);
+      allow read: if isActiveUser()
+        || (isSignedIn() && request.auth.uid == participantId)
+        || championWorksOnFgd(resource.data.fgd_id);
       // Any status field on a participant (selection/attendance/enrollment/
       // graduation/etc.) is super-admin-only, not just isAdmin().
       allow update: if isSuperAdmin();
@@ -587,7 +611,10 @@ service cloud.firestore {
         && request.resource.data.phone is string && request.resource.data.phone.size() > 0
         && request.resource.data.institution is string && request.resource.data.institution.size() > 0
         && request.resource.data.address is string && request.resource.data.address.size() > 0
-        && request.resource.data.roles is list && request.resource.data.roles.size() == 0;
+        && request.resource.data.roles is list && request.resource.data.roles.size() == 0
+        // Nobody registers already assigned to an FGD: that would open its
+        // participants to them once approved.
+        && request.resource.data.get("assigned_fgd_ids", []).size() == 0;
 
       allow read: if isAdmin()
         || (isSignedIn() && request.auth.uid == championId);
@@ -597,7 +624,12 @@ service cloud.firestore {
     }
 
     match /participant_evaluations/{evaluationId} {
-      allow read: if isAdmin() || isActiveChampion();
+      // A champion reads their own evaluations, and those of an FGD they
+      // work on.
+      allow read: if isAdmin()
+        || (isActiveChampion()
+          && (resource.data.champion_id == request.auth.uid
+            || championWorksOnFgd(resource.data.fgd_id)));
       // Create/update only happen via the backend's Admin SDK
       // (requireActiveChampion verifies the evaluator is actually assigned
       // to the participant's FGD). Delete was super-admin-only to stop a

@@ -8,13 +8,18 @@ import { ROUTES } from "../../constants/routes";
 import { useAlert } from "../../context/AlertContext";
 import { useAuth } from "../../context/AuthContext";
 import { useForms } from "../../hooks";
-import { cloneForm } from "../../services/formService";
+import {
+  cloneForm,
+  hasStaffEmail,
+  removeStaffEmailsFromForms,
+} from "../../services/formService";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 
 export default function AllForms() {
   const navigate = useNavigate();
   const { showAlert } = useAlert();
   const { isViewer, isAdmin } = useAuth();
+  const [cleaningEmails, setCleaningEmails] = useState(false);
 
   const { data: forms, loading } = useForms();
   const [search, setSearch] = useState("");
@@ -66,6 +71,20 @@ export default function AllForms() {
 
   const closeDeleteTarget = () => setDeleteTargetId(null);
 
+  const handleRemoveEmails = async () => {
+    setCleaningEmails(true);
+
+    try {
+      const count = await removeStaffEmailsFromForms();
+      showAlert("success", `Staff email addresses removed from ${count} form${count === 1 ? "" : "s"}.`);
+    } catch (error) {
+      console.error("Failed to remove staff emails:", error);
+      showAlert("error", error.message || "Failed to remove the email addresses.");
+    } finally {
+      setCleaningEmails(false);
+    }
+  };
+
   const handleDeleteForm = async () => {
     const formId = deleteTargetId;
     closeDeleteTarget();
@@ -75,11 +94,10 @@ export default function AllForms() {
 
       await updateDoc(doc(db, "forms", formId), {
         is_deleted: true,
+        status: "Closed",
         deleted_at: serverTimestamp(),
-        deleted_by_email: user?.email || "",
         deleted_by_name: user?.displayName || "",
         updated_at: serverTimestamp(),
-        updated_by_email: user?.email || "",
         updated_by_name: user?.displayName || "",
       });
 
@@ -122,6 +140,16 @@ export default function AllForms() {
                 Manage registration forms, public links, and responses.
               </p>
             </div>
+
+            {isAdmin && forms.some(hasStaffEmail) && (
+              <button
+                onClick={handleRemoveEmails}
+                disabled={cleaningEmails}
+                className="border border-amber-300 bg-amber-50 text-amber-800 px-4 py-2 rounded-xl text-sm font-semibold hover:bg-amber-100 disabled:opacity-50"
+              >
+                {cleaningEmails ? "Removing..." : "Remove staff emails from forms"}
+              </button>
+            )}
 
             {!isViewer && (
               <button

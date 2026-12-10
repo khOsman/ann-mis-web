@@ -136,11 +136,9 @@ export default function CreateForm() {
         is_deleted: false,
 
         created_at: serverTimestamp(),
-        created_by_email: user?.email || "",
         created_by_name: user?.displayName || "",
 
         updated_at: serverTimestamp(),
-        updated_by_email: user?.email || "",
         updated_by_name: user?.displayName || "",
       });
 

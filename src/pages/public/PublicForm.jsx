@@ -33,7 +33,9 @@ export default function PublicForm() {
       try {
         const formQuery = query(
           collection(db, "forms"),
-          where("public_slug", "==", slug)
+          where("public_slug", "==", slug),
+          // The rules let the public read published forms only.
+          where("status", "==", "Published")
         );
 
         const formSnapshot = await getDocs(formQuery);
