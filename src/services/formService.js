@@ -1,6 +1,7 @@
 import {
   addDoc,
   collection,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -56,6 +57,40 @@ export const normalizeSlug = (slug) => {
     .trim()
     .toLowerCase()
     .replace(/\s+/g, "-");
+};
+
+// Forms used to store the email of whoever created or changed them. A
+// published form is public, so those addresses must not be on it.
+const FORM_EMAIL_FIELDS = ["created_by_email", "updated_by_email", "deleted_by_email"];
+
+export const hasStaffEmail = (form) => FORM_EMAIL_FIELDS.some((field) => field in form);
+
+// Removes the addresses from every form (names are kept). A deleted form that
+// was still marked Published is closed too, so the public can't read it.
+export const removeStaffEmailsFromForms = async () => {
+  const snapshot = await getDocs(collection(db, COLLECTIONS.FORMS));
+  const changes = [];
+
+  snapshot.docs.forEach((item) => {
+    const data = item.data();
+    const updates = {};
+
+    FORM_EMAIL_FIELDS.forEach((field) => {
+      if (field in data) updates[field] = deleteField();
+    });
+
+    if (data.is_deleted === true && data.status === "Published") updates.status = "Closed";
+
+    if (Object.keys(updates).length > 0) changes.push([item.ref, updates]);
+  });
+
+  for (let start = 0; start < changes.length; start += 450) {
+    const batch = writeBatch(db);
+    changes.slice(start, start + 450).forEach(([ref, updates]) => batch.update(ref, updates));
+    await batch.commit();
+  }
+
+  return changes.length;
 };
 
 export const isSlugAvailable = async (slug, currentFormId = null) => {
@@ -121,11 +156,9 @@ export const cloneForm = async (formId) => {
     is_deleted: false,
 
     created_at: serverTimestamp(),
-    created_by_email: user?.email || "",
     created_by_name: user?.displayName || "",
 
     updated_at: serverTimestamp(),
-    updated_by_email: user?.email || "",
     updated_by_name: user?.displayName || "",
   });
 

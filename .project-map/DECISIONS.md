@@ -1,5 +1,9 @@
 # Decisions (newest first)
 
+## 2026-12-10 — Who sees participant data and forms
+A champion sees participants only through an FGD they are assigned to or call for. The public
+reads published forms only. Forms no longer store staff email addresses.
+
 ## 2026-12-10 — Access tightened
 Anonymous writes may only create a brand-new applicant. Batches are readable by enrolled
 participants only. Champion approval and roles are admin / super admin.

@@ -157,7 +157,6 @@ export default function EditForm() {
             : form.banner_url,
         banner_file_name: form.banner_file_name,
 
-        updated_by_email: user?.email || "",
         updated_by_name: user?.displayName || "",
       });
 
