@@ -1,5 +1,9 @@
 # Decisions (newest first)
 
+## 2026-12-10 — Access tightened
+Anonymous writes may only create a brand-new applicant. Batches are readable by enrolled
+participants only. Champion approval and roles are admin / super admin.
+
 ## 2026-12-09 — YC delete rights
 A Youth Coordinator deletes only their own never-approved draft cohort (with its batches) and own
 never-approved, empty batches. Everything else is admin or super admin.

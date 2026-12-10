@@ -285,7 +285,62 @@ service cloud.firestore {
     }
 
     match /participants/{participantId} {
-      allow create: if true;
+      // The public registration form is not signed in, so anyone must be able
+      // to register - but only as a brand-new applicant: nothing the form never
+      // sends, and every journey field still at its starting value. Without
+      // this, a stranger could write themselves in as Selected and Enrolled and
+      // walk into the classroom. Keep in step with participantEntity.js: a new
+      // field there must be added here, or registration is refused.
+      function isNewRegistration() {
+        let d = request.resource.data;
+        return d.keys().hasOnly([
+            "id", "participant_code", "name", "phone", "email", "gender",
+            "date_of_birth", "age", "institution", "custom_data",
+            "cohort_id", "cohort_name", "cohort_code",
+            "form_id", "form_title", "response_id",
+            "search_name", "search_email", "search_phone",
+            "registration_status", "selection_status", "enrollment_status",
+            "graduation_status", "project_status",
+            "fgd_id", "fgd_code", "fgd_name", "fgd_attendance_status",
+            "fgd_score", "fgd_feedback", "selection_recommendation",
+            "selection_committee_notes", "fgd_evaluated_by", "fgd_evaluated_at",
+            "payment_status", "attendance_count", "batch_name",
+            "pre_assessment_status", "pre_assessment_score",
+            "post_assessment_status", "post_assessment_score",
+            "project_name", "project_description", "project_pillar",
+            "import_source", "imported_at",
+            "submitted_at", "created_at", "updated_at"])
+          && d.get("registration_status", "") == "Registered"
+          && d.get("selection_status", "") == "Pending"
+          && d.get("enrollment_status", "") == "Pending"
+          && d.get("graduation_status", "") == "Pending"
+          && d.get("project_status", "") == "Pending"
+          && d.get("fgd_attendance_status", "") == "Pending"
+          && d.get("fgd_id", "") == ""
+          && d.get("fgd_code", "") == ""
+          && d.get("fgd_name", "") == ""
+          && d.get("fgd_score", null) == null
+          && d.get("fgd_feedback", "") == ""
+          && d.get("selection_recommendation", "") == ""
+          && d.get("selection_committee_notes", "") == ""
+          && d.get("fgd_evaluated_by", "") == ""
+          && d.get("fgd_evaluated_at", null) == null
+          && d.get("payment_status", "") == ""
+          && d.get("attendance_count", 0) == 0
+          && d.get("batch_name", "") == ""
+          && d.get("pre_assessment_status", "") == ""
+          && d.get("pre_assessment_score", "") == ""
+          && d.get("post_assessment_status", "") == ""
+          && d.get("post_assessment_score", "") == ""
+          && d.get("project_name", "") == ""
+          && d.get("project_description", "") == ""
+          && d.get("project_pillar", "") == ""
+          && d.get("import_source", "") == ""
+          && d.get("imported_at", null) == null;
+      }
+
+      // Admins also create participants from imports, with other statuses.
+      allow create: if isAdmin() || isNewRegistration();
       allow read: if isSelectionUser()
         || (isSignedIn() && request.auth.uid == participantId);
       // Any status field on a participant (selection/attendance/enrollment/
@@ -342,8 +397,8 @@ service cloud.firestore {
     // Batches: groups of enrolled participants who attend class together. A
     // Youth Coordinator (or admin) creates one for a cohort and submits it; the
     // Programme Head (or super admin) approves, asks for changes, or rejects it
-    // with a remark. A participant can read only APPROVED batches of their own
-    // cohort. enrolled_count (seats taken) is written only by the server's
+    // with a remark. An enrolled participant can read only APPROVED batches of
+    // their own cohort. enrolled_count (seats taken) is written only by the server's
     // transactions, never from the browser, so these rules never let it change.
     match /batches/{batchId} {
       function batchStatusBefore() {
@@ -432,7 +487,9 @@ service cloud.firestore {
           && isSignedIn()
           && exists(/databases/$(database)/documents/participants/$(request.auth.uid))
           && get(/databases/$(database)/documents/participants/$(request.auth.uid))
-            .data.get("cohort_id", "") == resource.data.get("cohort_id", "-"));
+            .data.get("cohort_id", "") == resource.data.get("cohort_id", "-")
+          && get(/databases/$(database)/documents/participants/$(request.auth.uid))
+            .data.get("enrollment_status", "") == "Enrolled");
 
       allow create: if isBatchStaff()
         && request.resource.data.get("approval_status", "") == "Not Submitted"
