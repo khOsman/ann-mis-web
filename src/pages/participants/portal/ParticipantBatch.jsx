@@ -49,7 +49,8 @@ export default function ParticipantBatch() {
   const navigate = useNavigate();
   const { data: participant, loading } = useParticipant(appUser?.id);
 
-  const cohortId = participant?.cohort_id || "";
+  // Only an enrolled participant may read batches (see firestore.rules).
+  const cohortId = isEnrolled(participant) ? participant.cohort_id || "" : "";
   const { data: batches, loading: loadingBatches } = useLiveCollection(
     cohortId ? `batches:approved:${cohortId}` : null,
     () => approvedBatchesForCohortQuery(cohortId),

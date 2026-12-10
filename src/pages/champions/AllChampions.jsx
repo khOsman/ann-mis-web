@@ -31,7 +31,7 @@ const ROLE_FILTERS = [
   ...Object.entries(CHAMPION_ROLE_LABELS).map(([key, label]) => ({ key, label })),
 ];
 
-function ChampionRowActions({ champion, isSuperAdmin, isViewer }) {
+function ChampionRowActions({ champion, isAdmin, isSuperAdmin, isViewer }) {
   const navigate = useNavigate();
   const { showAlert } = useAlert();
 
@@ -176,7 +176,7 @@ function ChampionRowActions({ champion, isSuperAdmin, isViewer }) {
 
   return (
     <div className="flex flex-wrap items-center justify-center gap-2">
-      {isPending && !isViewer && (
+      {isPending && isAdmin && (
         <div className="flex flex-col items-start gap-2">
           <RoleCheckboxGroup value={selectedRoles} onChange={setSelectedRoles} />
 
@@ -202,7 +202,7 @@ function ChampionRowActions({ champion, isSuperAdmin, isViewer }) {
         </div>
       )}
 
-      {isApproved && !isViewer && (
+      {isApproved && isAdmin && (
         managingRoles ? (
           <div className="flex flex-col items-start gap-2">
             <RoleCheckboxGroup value={manageRolesValue} onChange={setManageRolesValue} />
@@ -236,7 +236,7 @@ function ChampionRowActions({ champion, isSuperAdmin, isViewer }) {
         )
       )}
 
-      {showRegularInviteButton && !isViewer && (
+      {showRegularInviteButton && isAdmin && (
         <button
           type="button"
           disabled={actionLoading}
@@ -249,7 +249,7 @@ function ChampionRowActions({ champion, isSuperAdmin, isViewer }) {
         </button>
       )}
 
-      {showSuperAdminResend && !isViewer && (
+      {showSuperAdminResend && isAdmin && (
         <button
           type="button"
           disabled={actionLoading}
@@ -260,7 +260,7 @@ function ChampionRowActions({ champion, isSuperAdmin, isViewer }) {
         </button>
       )}
 
-      {showActivate && !isViewer && (
+      {showActivate && isAdmin && (
         <button
           type="button"
           disabled={actionLoading}
@@ -320,7 +320,7 @@ function ChampionRowActions({ champion, isSuperAdmin, isViewer }) {
 
 export default function AllChampions() {
   const { data, loading, error } = useChampions();
-  const { isSuperAdmin, isViewer } = useAuth();
+  const { isAdmin, isSuperAdmin, isViewer } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const roleFilter = searchParams.get("role") || "all";
 
@@ -532,6 +532,7 @@ export default function AllChampions() {
                           <ChampionRowActions
                             champion={champion}
                             isSuperAdmin={isSuperAdmin}
+                            isAdmin={isAdmin}
                             isViewer={isViewer}
                           />
                         </td>

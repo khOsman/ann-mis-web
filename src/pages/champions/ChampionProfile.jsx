@@ -45,7 +45,7 @@ export default function ChampionProfile() {
   const navigate = useNavigate();
   const location = useLocation();
   const { showAlert } = useAlert();
-  const { isSuperAdmin, isViewer } = useAuth();
+  const { isAdmin, isSuperAdmin } = useAuth();
 
   // AllChampions.jsx and SelectionCommittee.jsx both link here — each
   // passes where it came from via navigation state so "Back" (and the
@@ -273,7 +273,7 @@ export default function ChampionProfile() {
 
                 <div className="flex flex-wrap items-center gap-3">
                   {champion.registration_status ===
-                    REGISTRATION_STATUS.PENDING && !isViewer && (
+                    REGISTRATION_STATUS.PENDING && isAdmin && (
                     <>
                       <RoleCheckboxGroup
                         value={selectedRoles}
@@ -300,7 +300,7 @@ export default function ChampionProfile() {
                     </>
                   )}
 
-                  {isApproved && !isViewer && !managingRoles && (
+                  {isApproved && isAdmin && !managingRoles && (
                     <button
                       type="button"
                       onClick={startManagingRoles}
@@ -310,7 +310,7 @@ export default function ChampionProfile() {
                     </button>
                   )}
 
-                  {showRegularInviteButton && !isViewer && (
+                  {showRegularInviteButton && isAdmin && (
                     <button
                       type="button"
                       disabled={actionLoading}
@@ -323,7 +323,7 @@ export default function ChampionProfile() {
                     </button>
                   )}
 
-                  {showSuperAdminResend && !isViewer && (
+                  {showSuperAdminResend && isAdmin && (
                     <button
                       type="button"
                       disabled={actionLoading}
@@ -336,7 +336,7 @@ export default function ChampionProfile() {
 
                   {champion.account_status === ACCOUNT_STATUS.PASSWORD_SET &&
                     champion.member_status === MEMBER_STATUS.INACTIVE &&
-                    !isViewer && (
+                    isAdmin && (
                       <button
                         type="button"
                         disabled={actionLoading}

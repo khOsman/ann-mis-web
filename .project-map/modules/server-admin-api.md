@@ -3,7 +3,7 @@
 | Route | Who |
 |---|---|
 | `POST /api/champions/register`, `/:id/activate` | public |
-| `POST /api/champions/:id/{approve,roles,reject,create-account,activate-member}` | permission `champions` |
+| `POST /api/champions/:id/{approve,roles,reject,create-account,activate-member}` | admin, super admin |
 | `PATCH /api/champions/:id`, `DELETE /api/champions/:id` | super admin |
 | `POST /api/champions/:id/{assign-fgd,unassign-fgd}` | `selection` or `champions` |
 | `POST /api/champions/fgd-change-requests/:id/resolve` | `champions` |
